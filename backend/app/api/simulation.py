@@ -56,10 +56,10 @@ def get_graph_entities(graph_id: str):
         enrich: Whether to get edge info (default true)
     """
     try:
-        if not Config.ZEP_API_KEY:
+        if not Config.NEO4J_PASSWORD:
             return jsonify({
                 "success": False,
-                "error": "ZEP_API_KEY not configured"
+                "error": "NEO4J_PASSWORD not configured"
             }), 500
         
         entity_types_str = request.args.get('entity_types', '')
@@ -93,10 +93,10 @@ def get_graph_entities(graph_id: str):
 def get_entity_detail(graph_id: str, entity_uuid: str):
     """Get single entity details"""
     try:
-        if not Config.ZEP_API_KEY:
+        if not Config.NEO4J_PASSWORD:
             return jsonify({
                 "success": False,
-                "error": "ZEP_API_KEY not configured"
+                "error": "NEO4J_PASSWORD not configured"
             }), 500
         
         reader = ZepEntityReader()
@@ -126,10 +126,10 @@ def get_entity_detail(graph_id: str, entity_uuid: str):
 def get_entities_by_type(graph_id: str, entity_type: str):
     """Get all entities of specified type"""
     try:
-        if not Config.ZEP_API_KEY:
+        if not Config.NEO4J_PASSWORD:
             return jsonify({
                 "success": False,
-                "error": "ZEP_API_KEY not configured"
+                "error": "NEO4J_PASSWORD not configured"
             }), 500
         
         enrich = request.args.get('enrich', 'true').lower() == 'true'

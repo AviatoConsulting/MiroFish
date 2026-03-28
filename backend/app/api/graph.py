@@ -4,6 +4,7 @@ Uses project context mechanism, server-side persistence state
 """
 
 import os
+import time
 import traceback
 import threading
 from flask import request, jsonify
@@ -17,6 +18,12 @@ from ..utils.file_parser import FileParser
 from ..utils.logger import get_logger
 from ..models.task import TaskManager, TaskStatus
 from ..models.project import ProjectManager, ProjectStatus
+
+# In-memory cache for graph data to avoid hammering the rate-limited API.
+# Stale cache is served instantly on 429; a background thread refreshes it.
+_graph_data_cache: dict = {}        # graph_id -> {"data": ..., "ts": float}
+_graph_refresh_locks: dict = {}     # graph_id -> threading.Lock (one refresh at a time)
+_GRAPH_CACHE_TTL = 300              # seconds before triggering a background refresh
 
 # Get logger
 logger = get_logger('mirofish.api')
@@ -284,8 +291,8 @@ def build_graph():
         
         # Check config
         errors = []
-        if not Config.ZEP_API_KEY:
-            errors.append("ZEP_API_KEY not configured")
+        if not Config.NEO4J_PASSWORD:
+            errors.append("NEO4J_PASSWORD not configured")
         if errors:
             logger.error(f"Config error: {errors}")
             return jsonify({
@@ -382,7 +389,7 @@ def build_graph():
                 )
                 
                 # Create graph building service
-                builder = GraphBuilderService(api_key=Config.ZEP_API_KEY)
+                builder = GraphBuilderService()
                 
                 # Chunking
                 task_manager.update_task(
@@ -426,17 +433,34 @@ def build_graph():
                         progress=progress
                     )
                 
-                task_manager.update_task(
-                    task_id,
-                    message=f"Start adding {total_chunks} text chunks...",
-                    progress=15
+                # Count already-processed episodes to resume after a restart
+                from app.services.graphiti_adapter import _get_graphiti, _run, _neo4j_query
+                try:
+                    g = _get_graphiti()
+                    ep_count = _run(_neo4j_query(g,
+                        'MATCH (e:Episodic {group_id: $gid}) RETURN count(e) AS n',
+                        {'gid': graph_id}
+                    ))
+                    already_done = int(ep_count[0]['n']) if ep_count else 0
+                except Exception:
+                    already_done = 0
+
+                skip_chunks = already_done
+                remaining = total_chunks - skip_chunks
+                msg_start = (
+                    f"Resuming: skipping {skip_chunks} already-processed chunks, continuing with {remaining}..."
+                    if skip_chunks > 0
+                    else f"Start adding {total_chunks} text chunks..."
                 )
-                
+                task_manager.update_task(task_id, message=msg_start, progress=15)
+
+
                 episode_uuids = builder.add_text_batches(
-                    graph_id, 
+                    graph_id,
                     chunks,
                     batch_size=3,
-                    progress_callback=add_progress_callback
+                    progress_callback=add_progress_callback,
+                    skip_chunks=skip_chunks,
                 )
                 
                 # Wait for Zep processing (query processed status of each episode)
@@ -561,32 +585,59 @@ def list_tasks():
 
 # ============== Graph Data API ==============
 
+def _refresh_graph_cache(graph_id: str):
+    """Background thread: fetch graph data from Neo4j and update cache."""
+    lock = _graph_refresh_locks.setdefault(graph_id, threading.Lock())
+    if not lock.acquire(blocking=False):
+        return  # another refresh already in progress
+    try:
+        # Look up ontology from the project that owns this graph_id
+        ontology = None
+        for project in ProjectManager.list_projects():
+            if project.graph_id == graph_id and project.ontology:
+                ontology = project.ontology
+                break
+
+        builder = GraphBuilderService()
+        graph_data = builder.get_graph_data(graph_id, ontology=ontology)
+        _graph_data_cache[graph_id] = {"data": graph_data, "ts": time.time()}
+        logger.info(f"Graph cache refreshed for {graph_id}")
+    except Exception as e:
+        logger.warning(f"Background graph cache refresh failed for {graph_id}: {str(e)[:100]}")
+    finally:
+        lock.release()
+
+
 @graph_bp.route('/data/<graph_id>', methods=['GET'])
 def get_graph_data(graph_id: str):
     """
-    Get graph data（节点和边）
+    Get graph data (nodes and edges).
+    - Fresh cache: return immediately without hitting Neo4j
+    - Stale cache: serve immediately, refresh in background
+    - No cache: start background fetch, return 202 asking frontend to retry
     """
-    try:
-        if not Config.ZEP_API_KEY:
-            return jsonify({
-                "success": False,
-                "error": "ZEP_API_KEY not configured"
-            }), 500
-        
-        builder = GraphBuilderService(api_key=Config.ZEP_API_KEY)
-        graph_data = builder.get_graph_data(graph_id)
-        
-        return jsonify({
-            "success": True,
-            "data": graph_data
-        })
-        
-    except Exception as e:
-        return jsonify({
-            "success": False,
-            "error": str(e),
-            "traceback": traceback.format_exc()
-        }), 500
+    if not Config.NEO4J_PASSWORD:
+        return jsonify({"success": False, "error": "NEO4J_PASSWORD not configured"}), 500
+
+    cached = _graph_data_cache.get(graph_id)
+    age = time.time() - cached["ts"] if cached else None
+
+    if cached and age < _GRAPH_CACHE_TTL:
+        # Fresh cache — return immediately
+        return jsonify({"success": True, "data": cached["data"], "cached": True})
+
+    if cached:
+        # Stale cache — serve it immediately, refresh in background
+        threading.Thread(target=_refresh_graph_cache, args=(graph_id,), daemon=True).start()
+        return jsonify({"success": True, "data": cached["data"], "cached": True, "stale": True})
+
+    # No cache at all — kick off background fetch, tell frontend to retry
+    threading.Thread(target=_refresh_graph_cache, args=(graph_id,), daemon=True).start()
+    return jsonify({
+        "success": False,
+        "error": "Graph data is loading, please retry in a moment.",
+        "retry": True
+    }), 202
 
 
 @graph_bp.route('/delete/<graph_id>', methods=['DELETE'])
@@ -595,13 +646,13 @@ def delete_graph(graph_id: str):
     Delete Zep graph
     """
     try:
-        if not Config.ZEP_API_KEY:
+        if not Config.NEO4J_PASSWORD:
             return jsonify({
                 "success": False,
-                "error": "ZEP_API_KEY not configured"
+                "error": "NEO4J_PASSWORD not configured"
             }), 500
         
-        builder = GraphBuilderService(api_key=Config.ZEP_API_KEY)
+        builder = GraphBuilderService()
         builder.delete_graph(graph_id)
         
         return jsonify({
