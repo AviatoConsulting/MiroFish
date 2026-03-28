@@ -1,5 +1,5 @@
 """
-任务状态管理
+Task Status管理
 用于跟踪长时间运行的任务（如图谱构建）
 """
 
@@ -12,11 +12,11 @@ from dataclasses import dataclass, field
 
 
 class TaskStatus(str, Enum):
-    """任务状态枚举"""
-    PENDING = "pending"          # 等待中
+    """Task Status枚举"""
+    PENDING = "pending"          # Waiting
     PROCESSING = "processing"    # 处理中
-    COMPLETED = "completed"      # 已完成
-    FAILED = "failed"            # 失败
+    COMPLETED = "completed"      # 已Completed
+    FAILED = "failed"            # Failed
 
 
 @dataclass
@@ -30,12 +30,12 @@ class Task:
     progress: int = 0              # 总进度百分比 0-100
     message: str = ""              # 状态消息
     result: Optional[Dict] = None  # 任务结果
-    error: Optional[str] = None    # 错误信息
+    error: Optional[str] = None    # Error info
     metadata: Dict = field(default_factory=dict)  # 额外元数据
     progress_detail: Dict = field(default_factory=dict)  # 详细进度信息
     
     def to_dict(self) -> Dict[str, Any]:
-        """转换为字典"""
+        """Convert to dict"""
         return {
             "task_id": self.task_id,
             "task_type": self.task_type,
@@ -54,7 +54,7 @@ class Task:
 class TaskManager:
     """
     任务管理器
-    线程安全的任务状态管理
+    线程安全的Task Status管理
     """
     
     _instance = None
@@ -72,7 +72,7 @@ class TaskManager:
     
     def create_task(self, task_type: str, metadata: Optional[Dict] = None) -> str:
         """
-        创建新任务
+        Create new task
         
         Args:
             task_type: 任务类型
@@ -114,15 +114,15 @@ class TaskManager:
         progress_detail: Optional[Dict] = None
     ):
         """
-        更新任务状态
+        更新Task Status
         
         Args:
-            task_id: 任务ID
+            task_id: Task ID
             status: 新状态
-            progress: 进度
+            progress: Progress
             message: 消息
             result: 结果
-            error: 错误信息
+            error: Error info
             progress_detail: 详细进度信息
         """
         with self._task_lock:
@@ -143,21 +143,21 @@ class TaskManager:
                     task.progress_detail = progress_detail
     
     def complete_task(self, task_id: str, result: Dict):
-        """标记任务完成"""
+        """标记任务Completed"""
         self.update_task(
             task_id,
             status=TaskStatus.COMPLETED,
             progress=100,
-            message="任务完成",
+            message="任务Completed",
             result=result
         )
     
     def fail_task(self, task_id: str, error: str):
-        """标记任务失败"""
+        """标记任务Failed"""
         self.update_task(
             task_id,
             status=TaskStatus.FAILED,
-            message="任务失败",
+            message="任务Failed",
             error=error
         )
     

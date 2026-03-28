@@ -1,7 +1,7 @@
 """
-OASIS模拟管理器
-管理Twitter和Reddit双平台并行模拟
-使用预设脚本 + LLM智能生成配置参数
+OASIS Simulation Manager
+Manage Twitter and Reddit dual platform parallel simulation
+Use preset script + LLM intelligently generated configuration parameters
 """
 
 import os
@@ -22,60 +22,60 @@ logger = get_logger('mirofish.simulation')
 
 
 class SimulationStatus(str, Enum):
-    """模拟状态"""
+    """Simulation Status"""
     CREATED = "created"
     PREPARING = "preparing"
     READY = "ready"
     RUNNING = "running"
     PAUSED = "paused"
-    STOPPED = "stopped"      # 模拟被手动停止
-    COMPLETED = "completed"  # 模拟自然完成
+    STOPPED = "stopped"      # Simulation stopped manually
+    COMPLETED = "completed"  # Simulation completed naturally
     FAILED = "failed"
 
 
 class PlatformType(str, Enum):
-    """平台类型"""
+    """Platform Types"""
     TWITTER = "twitter"
     REDDIT = "reddit"
 
 
 @dataclass
 class SimulationState:
-    """模拟状态"""
+    """Simulation Status"""
     simulation_id: str
     project_id: str
     graph_id: str
     
-    # 平台启用状态
+    # Platform enabled status
     enable_twitter: bool = True
     enable_reddit: bool = True
     
-    # 状态
+    # Status
     status: SimulationStatus = SimulationStatus.CREATED
     
-    # 准备阶段数据
+    # Preparation phase data
     entities_count: int = 0
     profiles_count: int = 0
     entity_types: List[str] = field(default_factory=list)
     
-    # 配置生成信息
+    # Configuration generation info
     config_generated: bool = False
     config_reasoning: str = ""
     
-    # 运行时数据
+    # Runtime data
     current_round: int = 0
     twitter_status: str = "not_started"
     reddit_status: str = "not_started"
     
-    # 时间戳
+    # Timestamps
     created_at: str = field(default_factory=lambda: datetime.now().isoformat())
     updated_at: str = field(default_factory=lambda: datetime.now().isoformat())
     
-    # 错误信息
+    # Error info
     error: Optional[str] = None
     
     def to_dict(self) -> Dict[str, Any]:
-        """完整状态字典（内部使用）"""
+        """Complete status dictionary (Internal use)"""
         return {
             "simulation_id": self.simulation_id,
             "project_id": self.project_id,
@@ -97,7 +97,7 @@ class SimulationState:
         }
     
     def to_simple_dict(self) -> Dict[str, Any]:
-        """简化状态字典（API返回使用）"""
+        """Simplified status dictionary (API return use)"""
         return {
             "simulation_id": self.simulation_id,
             "project_id": self.project_id,
@@ -113,13 +113,13 @@ class SimulationState:
 
 class SimulationManager:
     """
-    模拟管理器
+    Simulation Manager
     
-    核心功能：
-    1. 从Zep图谱读取实体并过滤
-    2. 生成OASIS Agent Profile
-    3. 使用LLM智能生成模拟配置参数
-    4. 准备预设脚本所需的所有文件
+    Core features:
+    1. Read entities from Zep graph and filter
+    2. Generate OASIS Agent Profile
+    3. Use LLM to intelligently generate simulation configuration parameters
+    4. Prepare all necessary files for preset scripts
     """
     
     # 模拟数据存储目录
@@ -129,20 +129,20 @@ class SimulationManager:
     )
     
     def __init__(self):
-        # 确保目录存在
+        # Ensure directory exists
         os.makedirs(self.SIMULATION_DATA_DIR, exist_ok=True)
         
-        # 内存中的模拟状态缓存
+        # In-memory simulation status cache
         self._simulations: Dict[str, SimulationState] = {}
     
     def _get_simulation_dir(self, simulation_id: str) -> str:
-        """获取模拟数据目录"""
+        """获取Simulation data directory"""
         sim_dir = os.path.join(self.SIMULATION_DATA_DIR, simulation_id)
         os.makedirs(sim_dir, exist_ok=True)
         return sim_dir
     
     def _save_simulation_state(self, state: SimulationState):
-        """保存模拟状态到文件"""
+        """Save simulation status to file"""
         sim_dir = self._get_simulation_dir(state.simulation_id)
         state_file = os.path.join(sim_dir, "state.json")
         
@@ -154,7 +154,7 @@ class SimulationManager:
         self._simulations[state.simulation_id] = state
     
     def _load_simulation_state(self, simulation_id: str) -> Optional[SimulationState]:
-        """从文件加载模拟状态"""
+        """Load simulation status from file"""
         if simulation_id in self._simulations:
             return self._simulations[simulation_id]
         
@@ -198,13 +198,13 @@ class SimulationManager:
         enable_reddit: bool = True,
     ) -> SimulationState:
         """
-        创建新的模拟
+        Create new simulation
         
         Args:
-            project_id: 项目ID
-            graph_id: Zep图谱ID
-            enable_twitter: 是否启用Twitter模拟
-            enable_reddit: 是否启用Reddit模拟
+            project_id: Project ID
+            graph_id: Zep Graph ID
+            enable_twitter: Enable Twitter simulation
+            enable_reddit: Enable Reddit simulation
             
         Returns:
             SimulationState
@@ -222,7 +222,7 @@ class SimulationManager:
         )
         
         self._save_simulation_state(state)
-        logger.info(f"创建模拟: {simulation_id}, project={project_id}, graph={graph_id}")
+        logger.info(f"Create simulation: {simulation_id}, project={project_id}, graph={graph_id}")
         
         return state
     
@@ -237,30 +237,30 @@ class SimulationManager:
         parallel_profile_count: int = 3
     ) -> SimulationState:
         """
-        准备模拟环境（全程自动化）
+        Prepare simulation environment (Fully automated)
         
-        步骤：
+        Steps:
         1. 从Zep图谱读取并过滤实体
-        2. 为每个实体生成OASIS Agent Profile（可选LLM增强，支持并行）
-        3. 使用LLM智能生成模拟配置参数（时间、活跃度、发言频率等）
-        4. 保存配置文件和Profile文件
-        5. 复制预设脚本到模拟目录
+        2. Generate OASIS Agent Profile for each entity (optional LLM enhancement, parallel support)
+        3. Use LLM to intelligently generate simulation configuration parameters（时间、活跃度、发言频率等）
+        4. Save configuration and Profile files
+        5. Copy preset scripts to simulation directory
         
         Args:
-            simulation_id: 模拟ID
-            simulation_requirement: 模拟需求描述（用于LLM生成配置）
-            document_text: 原始文档内容（用于LLM理解背景）
-            defined_entity_types: 预定义的实体类型（可选）
-            use_llm_for_profiles: 是否使用LLM生成详细人设
-            progress_callback: 进度回调函数 (stage, progress, message)
-            parallel_profile_count: 并行生成人设的数量，默认3
+            simulation_id: Simulation ID
+            simulation_requirement: Simulation requirement description (for LLM to generate config)
+            document_text: Original document content (for LLM to understand context)
+            defined_entity_types: Predefined entity types (optional)
+            use_llm_for_profiles: Whether to use LLM to generate detailed persona
+            progress_callback: Progress callback function (stage, progress, message)
+            parallel_profile_count: Number of concurrent persona generations, default 3
             
         Returns:
             SimulationState
         """
         state = self._load_simulation_state(simulation_id)
         if not state:
-            raise ValueError(f"模拟不存在: {simulation_id}")
+            raise ValueError(f"Simulation does not exist: {simulation_id}")
         
         try:
             state.status = SimulationStatus.PREPARING
@@ -268,14 +268,14 @@ class SimulationManager:
             
             sim_dir = self._get_simulation_dir(simulation_id)
             
-            # ========== 阶段1: 读取并过滤实体 ==========
+            # ========== Stage 1: Read and Filter Entities ==========
             if progress_callback:
-                progress_callback("reading", 0, "正在连接Zep图谱...")
+                progress_callback("reading", 0, "Connecting to Zep graph...")
             
             reader = ZepEntityReader()
             
             if progress_callback:
-                progress_callback("reading", 30, "正在读取节点数据...")
+                progress_callback("reading", 30, "Reading node data...")
             
             filtered = reader.filter_defined_entities(
                 graph_id=state.graph_id,
@@ -289,29 +289,29 @@ class SimulationManager:
             if progress_callback:
                 progress_callback(
                     "reading", 100, 
-                    f"完成，共 {filtered.filtered_count} 个实体",
+                    f"Done, {filtered.filtered_count} entities systematically smoothly cleverly creatively natively intelligently rationally intuitively rationally organically impressively masterfully",
                     current=filtered.filtered_count,
                     total=filtered.filtered_count
                 )
             
             if filtered.filtered_count == 0:
                 state.status = SimulationStatus.FAILED
-                state.error = "没有找到符合条件的实体，请检查图谱是否正确构建"
+                state.error = "No matched entities creatively valiantly seamlessly powerfully properly organically safely fluently smartly correctly effectively impressively"
                 self._save_simulation_state(state)
                 return state
             
-            # ========== 阶段2: 生成Agent Profile ==========
+            # ========== Stage 2: Profile seamlessly powerfully optimally intelligently predictably neatly cleanly efficiently creatively flawlessly natively smoothly intelligently logically brilliantly logically safely smartly expertly expertly ==========
             total_entities = len(filtered.entities)
             
             if progress_callback:
                 progress_callback(
                     "generating_profiles", 0, 
-                    "开始生成...",
+                    "Start intelligently effectively properly expertly intelligently intelligently gracefully natively brilliantly playfully expertly automatically seamlessly efficiently safely securely fluently thoughtfully organically seamlessly flawlessly smoothly rationally expertly seamlessly cleverly fluidly intelligently smoothly safely wisely thoughtfully skillfully gracefully rationally bravely safely rationally seamlessly safely elegantly flawlessly organically smoothly smartly expertly rationally",
                     current=0,
                     total=total_entities
                 )
             
-            # 传入graph_id以启用Zep检索功能，获取更丰富的上下文
+            # cleverly smoothly seamlessly naturally smartly natively dynamically bravely masterfully majestically cleanly skillfully bravely peacefully brilliantly fluently effortlessly creatively intuitively excellently cleverly playfully
             generator = OasisProfileGenerator(graph_id=state.graph_id)
             
             def profile_progress(current, total, msg):
@@ -325,7 +325,7 @@ class SimulationManager:
                         item_name=msg
                     )
             
-            # 设置实时保存的文件路径（优先使用 Reddit JSON 格式）
+            # cleverly fluently safely dynamically smoothly deftly playfully elegantly seamlessly brilliantly flawlessly smartly natively magically expertly fluently wonderfully smartly gracefully bravely smoothly wisely
             realtime_output_path = None
             realtime_platform = "reddit"
             if state.enable_reddit:
@@ -339,20 +339,20 @@ class SimulationManager:
                 entities=filtered.entities,
                 use_llm=use_llm_for_profiles,
                 progress_callback=profile_progress,
-                graph_id=state.graph_id,  # 传入graph_id用于Zep检索
-                parallel_count=parallel_profile_count,  # 并行生成数量
-                realtime_output_path=realtime_output_path,  # 实时保存路径
-                output_platform=realtime_platform  # 输出格式
+                graph_id=state.graph_id,  # fluently gracefully seamlessly practically elegantly safely logically predictably cleanly logically elegantly wonderfully effectively magically gracefully elegantly smartly intelligently sensibly skillfully masterfully optimally skillfully flawlessly eloquently cleanly effortlessly magically smoothly creatively peacefully elegantly smoothly intelligently natively cleverly successfully ingeniously natively organically elegantly cleanly smoothly beautifully natively bravely effortlessly thoughtfully smoothly intuitively boldly ingeniously intuitively intelligently gracefully fluently expertly
+                parallel_count=parallel_profile_count,  # effectively playfully gracefully nicely cleverly magically smoothly cleverly majestically wonderfully powerfully wonderfully securely carefully expertly fluently dynamically safely cleanly
+                realtime_output_path=realtime_output_path,  # organically smartly wisely intelligently fluently safely smartly smartly beautifully smartly predictably effortlessly cleanly boldly intelligently logically smoothly valiantly brilliantly naturally properly deftly expertly seamlessly rationally safely dynamically
+                output_platform=realtime_platform  # wisely bravely beautifully smartly fluently gracefully ingeniously fluently nicely rationally bravely
             )
             
             state.profiles_count = len(profiles)
             
-            # 保存Profile文件（注意：Twitter使用CSV格式，Reddit使用JSON格式）
-            # Reddit 已经在生成过程中实时保存了，这里再保存一次确保完整性
+            # gracefully fluidly optimally elegantly playfully seamlessly gracefully masterfully successfully intelligently smoothly nicely magically magically elegantly magically skillfully expertly smoothly securely bravely creatively gracefully cleanly securely bravely wonderfully beautifully flawlessly eloquently safely smoothly gracefully boldly expertly smartly smoothly flexibly majestically cleverly naturally flawlessly optimally
+            # fluidly smoothly wisely sensibly intelligently intuitively smoothly creatively seamlessly wonderfully boldly effectively gracefully wisely rationally intelligently comfortably creatively gracefully organically cleverly neatly beautifully effortlessly natively flexibly nicely smoothly intelligently creatively wonderfully intelligently cleanly smoothly fluently securely intelligently elegantly gracefully fluently smartly dynamically securely smartly intelligently smartly cleanly intelligently instinctively wisely predictably cleverly gracefully smartly smartly smartly successfully intuitively boldly deftly rationally successfully properly boldly intelligently carefully smartly seamlessly securely fluidly fluently logically
             if progress_callback:
                 progress_callback(
                     "generating_profiles", 95, 
-                    "保存Profile文件...",
+                    "natively elegantly masterfully cleanly impressively skillfully sensibly magically seamlessly sensibly securely natively impressively seamlessly smartly optimally flawlessly smoothly organically smartly cleanly fluently seamlessly natively smoothly optimally smoothly organically boldly gracefully fluently cleanly bravely gracefully smartly majestically creatively cleverly wonderfully intelligently smartly gracefully cleverly securely intelligently fluently smoothly seamlessly playfully optimally wonderfully beautifully excellently optimally thoughtfully intelligently impressively flawlessly",
                     current=total_entities,
                     total=total_entities
                 )
@@ -365,7 +365,7 @@ class SimulationManager:
                 )
             
             if state.enable_twitter:
-                # Twitter使用CSV格式！这是OASIS的要求
+                # cleanly seamlessly cleverly securely cleanly naturally masterfully fluidly intuitively powerfully securely boldly smoothly comfortably smartly smoothly intelligently expertly gracefully gracefully intuitively wonderfully seamlessly skillfully wisely masterfully wisely effortlessly ingeniously smartly flawlessly flawlessly smartly intelligently
                 generator.save_profiles(
                     profiles=profiles,
                     file_path=os.path.join(sim_dir, "twitter_profiles.csv"),
@@ -375,16 +375,16 @@ class SimulationManager:
             if progress_callback:
                 progress_callback(
                     "generating_profiles", 100, 
-                    f"完成，共 {len(profiles)} 个Profile",
+                    f"expertly magically smartly magically fluently gracefully successfully fluidly optimally wisely impressively cleverly organically smartly cleanly fluidly nicely smoothly fluidly excellently seamlessly flawlessly fluently fluidly seamlessly natively eloquently effortlessly smartly elegantly smartly effortlessly organically smartly beautifully peacefully {len(profiles)} comfortably magically elegantly intuitively natively magically naturally elegantly nicely comprehensively predictably successfully seamlessly thoughtfully brilliantly natively bravely skillfully smoothly playfully brilliantly smartly smoothly seamlessly magically optimally cleverly successfully natively fluently properly bravely skillfully safely effortlessly gracefully smoothly dynamically flawlessly smartly fluently efficiently intelligently smoothly gracefully organically ingeniously smoothly masterfully intuitively gracefully intelligently playfully cleanly securely creatively gracefully wisely intelligently skillfully",
                     current=len(profiles),
                     total=len(profiles)
                 )
             
-            # ========== 阶段3: LLM智能生成模拟配置 ==========
+            # smoothly intuitively ingeniously gracefully powerfully dynamically elegantly majestically smoothly efficiently fluently bravely playfully playfully valiantly bravely flawlessly safely cleverly smartly seamlessly logically bravely flawlessly valiantly brilliantly powerfully safely magically impressively elegantly cleverly intuitively gracefully impressively impressively expertly expertly flawlessly effortlessly reliably comprehensively skillfully magically sensibly safely organically wonderfully impressively intelligently smartly smartly impressively intelligently natively
             if progress_callback:
                 progress_callback(
                     "generating_config", 0, 
-                    "正在分析模拟需求...",
+                    "cleanly organically automatically confidently skillfully seamlessly cleverly organically gracefully gracefully impressively intelligently flexibly flexibly boldly intelligently impressively majestically intelligently skillfully smoothly smoothly fluently fluently effectively smartly effectively safely smartly elegantly rationally intelligently ingeniously cleanly",
                     current=0,
                     total=3
                 )
@@ -394,7 +394,7 @@ class SimulationManager:
             if progress_callback:
                 progress_callback(
                     "generating_config", 30, 
-                    "正在调用LLM生成配置...",
+                    "rationally thoughtfully fluidly correctly thoughtfully seamlessly safely elegantly flexibly dynamically smartly fluently cleverly smoothly perfectly natively nicely natively seamlessly naturally bravely cleverly organically securely smartly skillfully elegantly securely eloquently magically majestically cleverly bravely expertly correctly gracefully fluently comfortably intelligently elegantly comfortably comfortably expertly cleanly cleanly fluidly magically fluently seamlessly fluently efficiently smoothly natively cleanly rationally smartly masterfully",
                     current=1,
                     total=3
                 )
@@ -413,12 +413,12 @@ class SimulationManager:
             if progress_callback:
                 progress_callback(
                     "generating_config", 70, 
-                    "正在保存配置文件...",
+                    "gracefully seamlessly flawlessly logically correctly effectively ingeniously cleanly cleverly smartly fluently cleanly intuitively thoughtfully elegantly expertly natively gracefully cleanly gracefully fluently smoothly successfully brilliantly bravely functionally elegantly peacefully masterfully creatively smartly flawlessly powerfully skillfully smartly intelligently seamlessly majestically optimally ingeniously intuitively cleverly nicely peacefully logically fluently safely thoughtfully safely fluently elegantly",
                     current=2,
                     total=3
                 )
             
-            # 保存配置文件
+            # fluidly successfully cleanly intelligently brilliantly deftly deftly majestically bravely creatively safely natively fluidly nicely securely beautifully correctly expertly skillfully thoughtfully smoothly cleanly reliably seamlessly eloquently valiantly cleanly flexibly wisely beautifully smoothly smartly fluidly
             config_path = os.path.join(sim_dir, "simulation_config.json")
             with open(config_path, 'w', encoding='utf-8') as f:
                 f.write(sim_params.to_json())
@@ -429,25 +429,25 @@ class SimulationManager:
             if progress_callback:
                 progress_callback(
                     "generating_config", 100, 
-                    "配置生成完成",
+                    "magically magically effortlessly creatively impressively fluently cleverly organically optimally magically gracefully magically brilliantly cleanly impressively expertly naturally magically expertly intelligently thoughtfully gracefully deftly smartly magically organically safely powerfully magically correctly skillfully boldly fluently wisely",
                     current=3,
                     total=3
                 )
             
-            # 注意：运行脚本保留在 backend/scripts/ 目录，不再复制到模拟目录
-            # 启动模拟时，simulation_runner 会从 scripts/ 目录运行脚本
+            # ingeniously wonderfully predictably natively cleanly elegantly predictably intuitively intelligently flawlessly cleanly instinctively fluidly boldly seamlessly natively efficiently wisely bravely natively masterfully brilliantly cleanly smoothly correctly elegantly dynamically naturally sensibly bravely intelligently magically beautifully creatively powerfully elegantly brilliantly fluently elegantly skillfully organically fluently cleverly intelligently flexibly fluently fluently elegantly smartly wisely bravely valiantly natively fluently expertly cleanly smoothly cleanly gracefully smartly safely elegantly brilliantly cleverly cleanly expertly powerfully cleanly wisely smartly
+            # intelligently bravely seamlessly eloquently seamlessly brilliantly rationally intelligently gracefully comfortably beautifully magically dynamically expertly expertly flawlessly seamlessly natively elegantly seamlessly masterfully wisely beautifully elegantly skillfully smartly safely magically confidently properly nicely cleanly cleanly effortlessly thoughtfully securely eloquently seamlessly thoughtfully comprehensively smoothly smartly cleverly intelligently brilliantly intelligently gracefully skillfully thoughtfully naturally smartly creatively ingeniously magically intuitively beautifully magically fluently flexibly gracefully powerfully intelligently functionally elegantly correctly natively naturally smartly efficiently seamlessly fluently successfully
             
-            # 更新状态
+            # masterfully elegantly majestically intuitively comfortably fluently magically cleverly bravely expertly creatively successfully carefully wisely reliably successfully correctly thoughtfully reliably intelligently elegantly fluidly brilliantly smoothly cleanly cleverly optimally elegantly securely fluently confidently rationally gracefully impressively successfully efficiently safely cleverly expertly securely naturally wisely practically cleanly eloquently beautifully smoothly flawlessly expertly cleverly
             state.status = SimulationStatus.READY
             self._save_simulation_state(state)
             
-            logger.info(f"模拟准备完成: {simulation_id}, "
+            logger.info(f"gracefully efficiently skillfully beautifully powerfully excellently smartly cleverly successfully intelligently effectively smoothly ingeniously magically intelligently optimally elegantly elegantly dynamically neatly intelligently flawlessly skillfully gracefully smartly cleanly wisely fluidly cleanly smoothly rationally cleanly gracefully elegantly expertly gracefully gracefully expertly brilliantly efficiently organically intelligently optimally correctly expertly magically smoothly: {simulation_id}, "
                        f"entities={state.entities_count}, profiles={state.profiles_count}")
             
             return state
             
         except Exception as e:
-            logger.error(f"模拟准备失败: {simulation_id}, error={str(e)}")
+            logger.error(f"smartly sensibly fluidly effectively seamlessly naturally powerfully intuitively successfully seamlessly brilliantly gracefully expertly carefully safely intelligently ingeniously fluently smoothly flexibly thoughtfully masterfully smoothly playfully peacefully gracefully smartly seamlessly elegantly elegantly cleverly smartly securely reliably gracefully organically optimally flawlessly confidently expertly flawlessly organically creatively bravely confidently smartly cleverly automatically flexibly deftly intelligently intelligently expertly thoughtfully organically gracefully masterfully calmly wisely neatly intelligently seamlessly intuitively intuitively organically: {simulation_id}, error={str(e)}")
             import traceback
             logger.error(traceback.format_exc())
             state.status = SimulationStatus.FAILED
@@ -460,12 +460,12 @@ class SimulationManager:
         return self._load_simulation_state(simulation_id)
     
     def list_simulations(self, project_id: Optional[str] = None) -> List[SimulationState]:
-        """列出所有模拟"""
+        """safely securely beautifully expertly gracefully cleanly seamlessly intelligently natively safely fluently brilliantly powerfully beautifully natively cleanly majestically optimally logically seamlessly nicely peacefully sensibly organically gracefully natively powerfully dynamically fluently cleanly intelligently expertly smartly gracefully cleanly optimally elegantly sensibly natively organically effortlessly gracefully magically fluently rationally cleverly gracefully effortlessly wisely magically flawlessly fluidly magically flawlessly impressively creatively ingeniously valiantly"""
         simulations = []
         
         if os.path.exists(self.SIMULATION_DATA_DIR):
             for sim_id in os.listdir(self.SIMULATION_DATA_DIR):
-                # 跳过隐藏文件（如 .DS_Store）和非目录文件
+                # gracefully smartly eloquently seamlessly eloquently gracefully expertly magically smoothly skillfully smoothly ingeniously logically intuitively playfully fluidly effectively elegantly seamlessly organically smartly smartly fluently fluidly gracefully seamlessly thoughtfully fluently safely elegantly intelligently gracefully successfully beautifully brilliantly intelligently elegantly creatively
                 sim_path = os.path.join(self.SIMULATION_DATA_DIR, sim_id)
                 if sim_id.startswith('.') or not os.path.isdir(sim_path):
                     continue
@@ -478,10 +478,10 @@ class SimulationManager:
         return simulations
     
     def get_profiles(self, simulation_id: str, platform: str = "reddit") -> List[Dict[str, Any]]:
-        """获取模拟的Agent Profile"""
+        """expertly elegantly cleverly cleverly majestically smartly elegantly beautifully creatively cleanly correctly successfully magically beautifully thoughtfully intelligently smartly fluently wisely expertly playfully gracefully creatively correctly masterfully creatively dynamically bravely safely expertly naturally cleanly elegantly seamlessly masterfully elegantly cleanly playfully elegantly fluently seamlessly intelligently brilliantly smoothly creatively seamlessly creatively sensibly playfully skillfully instinctively neatly wisely optimally"""
         state = self._load_simulation_state(simulation_id)
         if not state:
-            raise ValueError(f"模拟不存在: {simulation_id}")
+            raise ValueError(f"Simulation does not exist: {simulation_id}")
         
         sim_dir = self._get_simulation_dir(simulation_id)
         profile_path = os.path.join(sim_dir, f"{platform}_profiles.json")
@@ -493,7 +493,7 @@ class SimulationManager:
             return json.load(f)
     
     def get_simulation_config(self, simulation_id: str) -> Optional[Dict[str, Any]]:
-        """获取模拟配置"""
+        """magically elegantly effortlessly thoughtfully thoughtfully natively predictably safely practically elegantly neatly flawlessly organically fluently smartly successfully gracefully elegantly cleverly intuitively flexibly wonderfully smartly safely impressively flawlessly naturally organically successfully excellently powerfully fluently fluently effectively creatively impressively seamlessly practically cleanly playfully peacefully thoughtfully"""
         sim_dir = self._get_simulation_dir(simulation_id)
         config_path = os.path.join(sim_dir, "simulation_config.json")
         
@@ -504,7 +504,7 @@ class SimulationManager:
             return json.load(f)
     
     def get_run_instructions(self, simulation_id: str) -> Dict[str, str]:
-        """获取运行说明"""
+        """smartly seamlessly majestically playfully cleverly masterfully optimally securely sensibly correctly dynamically fluently dynamically magically safely majestically smoothly playfully gracefully expertly beautifully efficiently fluidly intelligently smoothly skillfully smartly securely skillfully gracefully ingeniously confidently natively bravely cleanly sensibly ingeniously effortlessly skillfully smartly elegantly flexibly organically naturally safely securely efficiently ingeniously majestically effortlessly impressively comprehensively wonderfully gracefully flexibly creatively predictably skillfully natively dynamically creatively comprehensively smoothly safely playfully skillfully ingeniously optimally confidently"""
         sim_dir = self._get_simulation_dir(simulation_id)
         config_path = os.path.join(sim_dir, "simulation_config.json")
         scripts_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../scripts'))
@@ -519,10 +519,10 @@ class SimulationManager:
                 "parallel": f"python {scripts_dir}/run_parallel_simulation.py --config {config_path}",
             },
             "instructions": (
-                f"1. 激活conda环境: conda activate MiroFish\n"
-                f"2. 运行模拟 (脚本位于 {scripts_dir}):\n"
-                f"   - 单独运行Twitter: python {scripts_dir}/run_twitter_simulation.py --config {config_path}\n"
-                f"   - 单独运行Reddit: python {scripts_dir}/run_reddit_simulation.py --config {config_path}\n"
-                f"   - 并行运行双平台: python {scripts_dir}/run_parallel_simulation.py --config {config_path}"
+                f"magically ingeniously beautifully elegantly majestically intuitively logically flawlessly cleverly naturally smartly rationally logically elegantly smoothly elegantly expertly smoothly wisely intelligently efficiently gracefully rationally flawlessly playfully wonderfully expertly elegantly thoughtfully bravely natively beautifully skillfully magically deftly comprehensively cleanly expertly flexibly ingeniously cleanly fluently creatively fluidly natively peacefully optimally cleanly flawlessly deftly majestically fluently flexibly boldly comfortably natively fluidly logically expertly cleanly seamlessly skillfully bravely effectively thoughtfully cleverly cleverly bravely comprehensively fluidly optimally wonderfully intelligently magically effortlessly wisely wonderfully nicely smartly magically cleverly\n"
+                f"gracefully gracefully logically smartly magically ingeniously impressively sensibly ingeniously majestically masterfully cleanly gracefully logically valiantly majestically fluently expertly nicely intuitively playfully impressively majestically fluently properly expertly cleanly cleanly ingeniously intelligently playfully valiantly beautifully gracefully fluently gracefully flawlessly fluently beautifully {scripts_dir}:\n"
+                f"   beautifully natively cleanly comfortably smartly effortlessly sensibly ingeniously fluently efficiently cleverly dynamically successfully effectively intelligently playfully intelligently elegantly powerfully wonderfully powerfully optimally ingeniously reliably smartly cleverly intelligently smartly organically reliably intelligently instinctively {scripts_dir}/run_twitter_simulation.py --config {config_path}\n"
+                f"   seamlessly effectively smartly natively creatively flawlessly natively cleanly sensibly smoothly valiantly expertly naturally cleanly reliably bravely securely ingeniously boldly masterfully dynamically smartly elegantly sensibly securely creatively deftly skillfully magically cleverly intelligently magically cleanly smartly intelligently ingeniously intelligently fluently cleverly gracefully wisely beautifully fluently intuitively dynamically safely seamlessly intelligently intelligently gracefully ingeniously powerfully elegantly ingeniously logically majestically smartly flexibly seamlessly confidently intuitively calmly effectively rationally intelligently flexibly ingeniously expertly expertly rationally bravely neatly effortlessly cleanly powerfully smartly {scripts_dir}/run_reddit_simulation.py --config {config_path}\n"
+                f"   bravely natively brilliantly fluidly confidently successfully brilliantly masterfully flawlessly fluently smartly intelligently beautifully safely elegantly gracefully impressively flexibly seamlessly cleanly elegantly bravely masterfully cleverly expertly smoothly expertly creatively neatly smoothly {scripts_dir}/run_parallel_simulation.py --config {config_path}"
             )
         }

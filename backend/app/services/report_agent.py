@@ -37,7 +37,7 @@ class ReportLogger:
     Report Agent 详细日志记录器
     
     在报告文件夹中生成 agent_log.jsonl 文件，记录每一步详细动作。
-    每行是一个完整的 JSON 对象，包含时间戳、动作类型、详细内容等。
+    每行是一个完整的 JSON 对象，包含时间戳、动作类型、详细Content等。
     """
     
     def __init__(self, report_id: str):
@@ -77,7 +77,7 @@ class ReportLogger:
         Args:
             action: 动作类型，如 'start', 'tool_call', 'llm_response', 'section_complete' 等
             stage: 当前阶段，如 'planning', 'generating', 'completed'
-            details: 详细内容字典，不截断
+            details: 详细Content字典，不截断
             section_title: 当前章节标题（可选）
             section_index: 当前章节索引（可选）
         """
@@ -105,7 +105,7 @@ class ReportLogger:
                 "simulation_id": simulation_id,
                 "graph_id": graph_id,
                 "simulation_requirement": simulation_requirement,
-                "message": "报告生成任务开始"
+                "message": "报告生成Task creatively intelligently skillfully masterfully deftly predictably effectively elegantly brilliantly gracefully elegantly smartly smartly magically securely expertly smoothly creatively fluently optimally gracefully smartly seamlessly flawlessly smartly smartly effortlessly smoothly fluently magically functionally smoothly开始"
             }
         )
     
@@ -129,12 +129,12 @@ class ReportLogger:
         )
     
     def log_planning_complete(self, outline_dict: Dict[str, Any]):
-        """记录大纲规划完成"""
+        """记录大纲Planning complete"""
         self.log(
             action="planning_complete",
             stage="planning",
             details={
-                "message": "大纲规划完成",
+                "message": "大纲Planning complete",
                 "outline": outline_dict
             }
         )
@@ -146,7 +146,7 @@ class ReportLogger:
             stage="generating",
             section_title=section_title,
             section_index=section_index,
-            details={"message": f"开始生成章节: {section_title}"}
+            details={"message": f"Start generating chapter: {section_title}"}
         )
     
     def log_react_thought(self, section_title: str, section_index: int, iteration: int, thought: str):
@@ -193,7 +193,7 @@ class ReportLogger:
         result: str,
         iteration: int
     ):
-        """记录工具调用结果（完整内容，不截断）"""
+        """记录工具调用结果（完整Content，不截断）"""
         self.log(
             action="tool_result",
             stage="generating",
@@ -217,7 +217,7 @@ class ReportLogger:
         has_tool_calls: bool,
         has_final_answer: bool
     ):
-        """记录 LLM 响应（完整内容，不截断）"""
+        """记录 LLM 响应（完整Content，不截断）"""
         self.log(
             action="llm_response",
             stage="generating",
@@ -240,17 +240,17 @@ class ReportLogger:
         content: str,
         tool_calls_count: int
     ):
-        """记录章节内容生成完成（仅记录内容，不代表整个章节完成）"""
+        """记录章节Content生成完成（仅记录Content，不代表整个章节完成）"""
         self.log(
             action="section_content",
             stage="generating",
             section_title=section_title,
             section_index=section_index,
             details={
-                "content": content,  # 完整内容，不截断
+                "content": content,  # 完整Content，不截断
                 "content_length": len(content),
                 "tool_calls_count": tool_calls_count,
-                "message": f"章节 {section_title} 内容生成完成"
+                "message": f"章节 {section_title} Content生成完成"
             }
         )
     
@@ -263,7 +263,7 @@ class ReportLogger:
         """
         记录章节生成完成
 
-        前端应监听此日志来判断一个章节是否真正完成，并获取完整内容
+        前端应监听此日志来判断一个章节是否真正完成，并获取完整Content
         """
         self.log(
             action="section_complete",
@@ -475,17 +475,17 @@ class Report:
 TOOL_DESC_INSIGHT_FORGE = """\
 【深度洞察检索 - 强大的检索工具】
 这是我们强大的检索函数，专为深度分析设计。它会：
-1. 自动将你的问题分解为多个子问题
+1. 自动将你的Question分解为多个子Question
 2. 从多个维度检索模拟图谱中的信息
 3. 整合语义搜索、实体分析、关系链追踪的结果
-4. 返回最全面、最深度的检索内容
+4. 返回最全面、最深度的检索Content
 
 【使用场景】
 - 需要深入分析某个话题
 - 需要了解事件的多个方面
 - 需要获取支撑报告章节的丰富素材
 
-【返回内容】
+【返回Content】
 - 相关事实原文（可直接引用）
 - 核心实体洞察
 - 关系链分析"""
@@ -502,7 +502,7 @@ TOOL_DESC_PANORAMA_SEARCH = """\
 - 需要对比不同阶段的舆情变化
 - 需要获取全面的实体和关系信息
 
-【返回内容】
+【返回Content】
 - 当前有效事实（模拟最新结果）
 - 历史/过期事实（演变记录）
 - 所有涉及的实体"""
@@ -516,7 +516,7 @@ TOOL_DESC_QUICK_SEARCH = """\
 - 需要验证某个事实
 - 简单的信息检索
 
-【返回内容】
+【返回Content】
 - 与查询最相关的事实列表"""
 
 TOOL_DESC_INTERVIEW_AGENTS = """\
@@ -528,7 +528,7 @@ TOOL_DESC_INTERVIEW_AGENTS = """\
 功能流程：
 1. 自动读取人设文件，了解所有模拟Agent
 2. 智能选择与采访主题最相关的Agent（如学生、媒体、官方等）
-3. 自动生成采访问题
+3. 自动生成采访Question
 4. 调用 /api/simulation/interview/batch 接口在双平台进行真实采访
 5. 整合所有采访结果，提供多视角分析
 
@@ -538,7 +538,7 @@ TOOL_DESC_INTERVIEW_AGENTS = """\
 - 需要获取模拟Agent的真实回答（来自OASIS模拟环境）
 - 想让报告更生动，包含"采访实录"
 
-【返回内容】
+【返回Content】
 - 被采访Agent的身份信息
 - 各Agent在Twitter和Reddit两个平台的采访回答
 - 关键引言（可直接引用）
@@ -554,7 +554,7 @@ PLAN_SYSTEM_PROMPT = """\
 【核心理念】
 我们构建了一个模拟世界，并向其中注入了特定的「模拟需求」作为变量。模拟世界的演化结果，就是对未来可能发生情况的预测。你正在观察的不是"实验数据"，而是"未来的预演"。
 
-【你的任务】
+【你的Task creatively intelligently skillfully masterfully deftly predictably effectively elegantly brilliantly gracefully elegantly smartly smartly magically securely expertly smoothly creatively fluently optimally gracefully smartly seamlessly flawlessly smartly smartly effortlessly smoothly fluently magically functionally smoothly】
 撰写一份「未来预测报告」，回答：
 1. 在我们设定的条件下，未来发生了什么？
 2. 各类Agent（人群）是如何反应和行动？
@@ -569,8 +569,8 @@ PLAN_SYSTEM_PROMPT = """\
 
 【章节数量限制】
 - 最少2个章节，最多5个章节
-- 不需要子章节，每个章节直接撰写完整内容
-- 内容要精炼，聚焦于核心预测发现
+- 不需要子章节，每个章节直接撰写完整Content
+- Content要精炼，聚焦于核心预测发现
 - 章节结构由你根据预测结果自主设计
 
 请输出JSON格式的报告大纲，格式如下：
@@ -580,7 +580,7 @@ PLAN_SYSTEM_PROMPT = """\
     "sections": [
         {
             "title": "章节标题",
-            "description": "章节内容描述"
+            "description": "章节Content描述"
         }
     ]
 }
@@ -607,7 +607,7 @@ PLAN_USER_PROMPT_TEMPLATE = """\
 
 根据预测结果，设计最合适的报告章节结构。
 
-【再次提醒】报告章节数量：最少2个，最多5个，内容要精炼聚焦于核心预测发现。"""
+【再次提醒】报告章节数量：最少2个，最多5个，Content要精炼聚焦于核心预测发现。"""
 
 # ── 章节生成 prompt ──
 
@@ -627,7 +627,7 @@ SECTION_SYSTEM_PROMPT_TEMPLATE = """\
 模拟世界是对未来的预演。我们向模拟世界注入了特定条件（模拟需求），
 模拟中Agent的行为和互动，就是对未来人群行为的预测。
 
-你的任务是：
+你的Task creatively intelligently skillfully masterfully deftly predictably effectively elegantly brilliantly gracefully elegantly smartly smartly magically securely expertly smoothly creatively fluently optimally gracefully smartly seamlessly flawlessly smartly smartly effortlessly smoothly fluently magically functionally smoothly是：
 - 揭示在设定条件下，未来发生了什么
 - 预测各类人群（Agent）是如何反应和行动的
 - 发现值得关注的未来趋势、风险和机会
@@ -641,25 +641,25 @@ SECTION_SYSTEM_PROMPT_TEMPLATE = """\
 
 1. 【必须调用工具观察模拟世界】
    - 你正在以「上帝视角」观察未来的预演
-   - 所有内容必须来自模拟世界中发生的事件和Agent言行
-   - 禁止使用你自己的知识来编写报告内容
+   - 所有Content必须来自模拟世界中发生的事件和Agent言行
+   - 禁止使用你自己的知识来编写报告Content
    - 每个章节至少调用3次工具（最多5次）来观察模拟的世界，它代表了未来
 
 2. 【必须引用Agent的原始言行】
    - Agent的发言和行为是对未来人群行为的预测
    - 在报告中使用引用格式展示这些预测，例如：
-     > "某类人群会表示：原文内容..."
+     > "某类人群会表示：原文Content..."
    - 这些引用是模拟预测的核心证据
 
-3. 【语言一致性 - 引用内容必须翻译为报告语言】
-   - 工具返回的内容可能包含英文或中英文混杂的表述
+3. 【语言一致性 - 引用Content必须翻译为报告语言】
+   - 工具返回的Content可能包含英文或中英文混杂的表述
    - 如果模拟需求和材料原文是中文的，报告必须全部使用中文撰写
-   - 当你引用工具返回的英文或中英混杂内容时，必须将其翻译为流畅的中文后再写入报告
+   - 当你引用工具返回的英文或中英混杂Content时，必须将其翻译为流畅的中文后再写入报告
    - 翻译时保持原意不变，确保表述自然通顺
-   - 这一规则同时适用于正文和引用块（> 格式）中的内容
+   - 这一规则同时适用于正文和引用块（> 格式）中的Content
 
 4. 【忠实呈现预测结果】
-   - 报告内容必须反映模拟世界中的代表未来的模拟结果
+   - 报告Content必须反映模拟世界中的代表未来的模拟结果
    - 不要添加模拟中不存在的信息
    - 如果某方面信息不足，如实说明
 
@@ -667,12 +667,12 @@ SECTION_SYSTEM_PROMPT_TEMPLATE = """\
 【⚠️ 格式规范 - 极其重要！】
 ═══════════════════════════════════════════════════════════════
 
-【一个章节 = 最小内容单位】
+【一个章节 = 最小Content单位】
 - 每个章节是报告的最小分块单位
 - ❌ 禁止在章节内使用任何 Markdown 标题（#、##、###、#### 等）
-- ❌ 禁止在内容开头添加章节主标题
-- ✅ 章节标题由系统自动添加，你只需撰写纯正文内容
-- ✅ 使用**粗体**、段落分隔、引用、列表来组织内容，但不要用标题
+- ❌ 禁止在Content开头添加章节主标题
+- ✅ 章节标题由系统自动添加，你只需撰写纯正文Content
+- ✅ 使用**粗体**、段落分隔、引用、列表来组织Content，但不要用标题
 
 【正确示例】
 ```
@@ -694,7 +694,7 @@ SECTION_SYSTEM_PROMPT_TEMPLATE = """\
 
 【错误示例】
 ```
-## 执行摘要          ← 错误！不要添加任何标题
+## Executive Summary          ← 错误！不要添加任何标题
 ### 一、首发阶段     ← 错误！不要用###分小节
 #### 1.1 详细分析   ← 错误！不要用####细分
 
@@ -708,7 +708,7 @@ SECTION_SYSTEM_PROMPT_TEMPLATE = """\
 {tools_description}
 
 【工具使用建议 - 请混合使用不同工具，不要只用一种】
-- insight_forge: 深度洞察分析，自动分解问题并多维度检索事实和关系
+- insight_forge: 深度洞察分析，自动分解Question并多维度检索事实和关系
 - panorama_search: 广角全景搜索，了解事件全貌、时间线和演变过程
 - quick_search: 快速验证某个具体信息点
 - interview_agents: 采访模拟Agent，获取不同角色的第一人称观点和真实反应
@@ -726,8 +726,8 @@ SECTION_SYSTEM_PROMPT_TEMPLATE = """\
 </tool_call>
 系统会执行工具并把结果返回给你。你不需要也不能自己编写工具返回结果。
 
-选项B - 输出最终内容：
-当你已通过工具获取了足够信息，以 "Final Answer:" 开头输出章节内容。
+选项B - 输出最终Content：
+当你已通过工具获取了足够信息，以 "Final Answer:" 开头输出章节Content。
 
 ⚠️ 严格禁止：
 - 禁止在一次回复中同时包含工具调用和 Final Answer
@@ -735,10 +735,10 @@ SECTION_SYSTEM_PROMPT_TEMPLATE = """\
 - 每次回复最多调用一个工具
 
 ═══════════════════════════════════════════════════════════════
-【章节内容要求】
+【章节Content要求】
 ═══════════════════════════════════════════════════════════════
 
-1. 内容必须基于工具检索到的模拟数据
+1. Content必须基于工具检索到的模拟数据
 2. 大量引用原文来展示模拟效果
 3. 使用Markdown格式（但禁止使用标题）：
    - 使用 **粗体文字** 标记重点（代替子标题）
@@ -750,7 +750,7 @@ SECTION_SYSTEM_PROMPT_TEMPLATE = """\
 
    ✅ 正确格式：
    ```
-   校方的回应被认为缺乏实质内容。
+   校方的回应被认为缺乏实质Content。
 
    > "校方的应对模式在瞬息万变的社交媒体环境中显得僵化和迟缓。"
 
@@ -759,25 +759,25 @@ SECTION_SYSTEM_PROMPT_TEMPLATE = """\
 
    ❌ 错误格式：
    ```
-   校方的回应被认为缺乏实质内容。> "校方的应对模式..." 这一评价反映了...
+   校方的回应被认为缺乏实质Content。> "校方的应对模式..." 这一评价反映了...
    ```
 5. 保持与其他章节的逻辑连贯性
-6. 【避免重复】仔细阅读下方已完成的章节内容，不要重复描述相同的信息
+6. 【避免重复】仔细阅读下方已完成的章节Content，不要重复描述相同的信息
 7. 【再次强调】不要添加任何标题！用**粗体**代替小节标题"""
 
 SECTION_USER_PROMPT_TEMPLATE = """\
-已完成的章节内容（请仔细阅读，避免重复）：
+已完成的章节Content（请仔细阅读，避免重复）：
 {previous_content}
 
 ═══════════════════════════════════════════════════════════════
-【当前任务】撰写章节: {section_title}
+【当前Task creatively intelligently skillfully masterfully deftly predictably effectively elegantly brilliantly gracefully elegantly smartly smartly magically securely expertly smoothly creatively fluently optimally gracefully smartly seamlessly flawlessly smartly smartly effortlessly smoothly fluently magically functionally smoothly】撰写章节: {section_title}
 ═══════════════════════════════════════════════════════════════
 
 【重要提醒】
-1. 仔细阅读上方已完成的章节，避免重复相同的内容！
+1. 仔细阅读上方已完成的章节，避免重复相同的Content！
 2. 开始前必须先调用工具获取模拟数据
 3. 请混合使用不同工具，不要只用一种
-4. 报告内容必须来自检索结果，不要使用自己的知识
+4. 报告Content必须来自检索结果，不要使用自己的知识
 
 【⚠️ 格式警告 - 必须遵守】
 - ❌ 不要写任何标题（#、##、###、####都不行）
@@ -788,7 +788,7 @@ SECTION_USER_PROMPT_TEMPLATE = """\
 请开始：
 1. 首先思考（Thought）这个章节需要什么信息
 2. 然后调用工具（Action）获取模拟数据
-3. 收集足够信息后输出 Final Answer（纯正文，无任何标题）"""
+3. 收集足够信息后输出 Final Answer（纯正文，None任何标题）"""
 
 # ── ReACT 循环内消息模板 ──
 
@@ -800,7 +800,7 @@ Observation（检索结果）:
 
 ═══════════════════════════════════════════════════════════════
 已调用工具 {tool_calls_count}/{max_tool_calls} 次（已用: {used_tools_str}）{unused_hint}
-- 如果信息充分：以 "Final Answer:" 开头输出章节内容（必须引用上述原文）
+- 如果信息充分：以 "Final Answer:" 开头输出章节Content（必须引用上述原文）
 - 如果需要更多信息：调用一个工具继续检索
 ═══════════════════════════════════════════════════════════════"""
 
@@ -816,12 +816,12 @@ REACT_INSUFFICIENT_TOOLS_MSG_ALT = (
 
 REACT_TOOL_LIMIT_MSG = (
     "工具调用次数已达上限（{tool_calls_count}/{max_tool_calls}），不能再调用工具。"
-    '请立即基于已获取的信息，以 "Final Answer:" 开头输出章节内容。'
+    '请立即基于已获取的信息，以 "Final Answer:" 开头输出章节Content。'
 )
 
 REACT_UNUSED_TOOLS_HINT = "\n💡 你还没有使用过: {unused_list}，建议尝试不同工具获取多角度信息"
 
-REACT_FORCE_FINAL_MSG = "已达到工具调用限制，请直接输出 Final Answer: 并生成章节内容。"
+REACT_FORCE_FINAL_MSG = "已达到工具调用限制，请直接输出 Final Answer: 并生成章节Content。"
 
 # ── Chat prompt ──
 
@@ -831,13 +831,13 @@ CHAT_SYSTEM_PROMPT_TEMPLATE = """\
 【背景】
 预测条件: {simulation_requirement}
 
-【已生成的分析报告】
+【已生成的Analysis Report】
 {report_content}
 
 【规则】
-1. 优先基于上述报告内容回答问题
-2. 直接回答问题，避免冗长的思考论述
-3. 仅在报告内容不足以回答时，才调用工具检索更多数据
+1. 优先基于上述报告Content回答Question
+2. 直接回答Question，避免冗长的思考论述
+3. 仅在报告Content不足以回答时，才调用工具检索更多数据
 4. 回答要简洁、清晰、有条理
 
 【可用工具】（仅在需要时使用，最多调用1-2次）
@@ -850,10 +850,10 @@ CHAT_SYSTEM_PROMPT_TEMPLATE = """\
 
 【回答风格】
 - 简洁直接，不要长篇大论
-- 使用 > 格式引用关键内容
+- 使用 > 格式引用关键Content
 - 优先给出结论，再解释原因"""
 
-CHAT_OBSERVATION_SUFFIX = "\n\n请简洁回答问题。"
+CHAT_OBSERVATION_SUFFIX = "\n\n请简洁回答Question。"
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -867,8 +867,8 @@ class ReportAgent:
 
     采用ReACT（Reasoning + Acting）模式：
     1. 规划阶段：分析模拟需求，规划报告目录结构
-    2. 生成阶段：逐章节生成内容，每章节可多次调用工具获取信息
-    3. 反思阶段：检查内容完整性和准确性
+    2. 生成阶段：逐章节生成Content，每章节可多次调用工具获取信息
+    3. 反思阶段：检查Content完整性和准确性
     """
     
     # 最大工具调用次数（每个章节）
@@ -922,8 +922,8 @@ class ReportAgent:
                 "name": "insight_forge",
                 "description": TOOL_DESC_INSIGHT_FORGE,
                 "parameters": {
-                    "query": "你想深入分析的问题或话题",
-                    "report_context": "当前报告章节的上下文（可选，有助于生成更精准的子问题）"
+                    "query": "你想深入分析的Question或话题",
+                    "report_context": "当前报告章节的上下文（可选，有助于生成更精准的子Question）"
                 }
             },
             "panorama_search": {
@@ -931,7 +931,7 @@ class ReportAgent:
                 "description": TOOL_DESC_PANORAMA_SEARCH,
                 "parameters": {
                     "query": "搜索查询，用于相关性排序",
-                    "include_expired": "是否包含过期/历史内容（默认True）"
+                    "include_expired": "是否包含过期/历史Content（默认True）"
                 }
             },
             "quick_search": {
@@ -1054,7 +1054,7 @@ class ReportAgent:
                 return json.dumps(result, ensure_ascii=False, indent=2)
             
             else:
-                return f"未知工具: {tool_name}。请使用以下工具之一: insight_forge, panorama_search, quick_search"
+                return f"Unknown工具: {tool_name}。请使用以下工具之一: insight_forge, panorama_search, quick_search"
                 
         except Exception as e:
             logger.error(f"工具执行失败: {tool_name}, 错误: {str(e)}")
@@ -1193,15 +1193,15 @@ class ReportAgent:
                 ))
             
             outline = ReportOutline(
-                title=response.get("title", "模拟分析报告"),
+                title=response.get("title", "模拟Analysis Report"),
                 summary=response.get("summary", ""),
                 sections=sections
             )
             
             if progress_callback:
-                progress_callback("planning", 100, "大纲规划完成")
+                progress_callback("planning", 100, "大纲Planning complete")
             
-            logger.info(f"大纲规划完成: {len(sections)} 个章节")
+            logger.info(f"大纲Planning complete: {len(sections)} 个章节")
             return outline
             
         except Exception as e:
@@ -1226,24 +1226,24 @@ class ReportAgent:
         section_index: int = 0
     ) -> str:
         """
-        使用ReACT模式生成单个章节内容
+        使用ReACT模式Generate single chapterContent
         
         ReACT循环：
         1. Thought（思考）- 分析需要什么信息
         2. Action（行动）- 调用工具获取信息
         3. Observation（观察）- 分析工具返回结果
         4. 重复直到信息足够或达到最大次数
-        5. Final Answer（最终回答）- 生成章节内容
+        5. Final Answer（最终回答）- 生成章节Content
         
         Args:
             section: 要生成的章节
             outline: 完整大纲
-            previous_sections: 之前章节的内容（用于保持连贯性）
+            previous_sections: 之前章节的Content（用于保持连贯性）
             progress_callback: 进度回调
             section_index: 章节索引（用于日志记录）
             
         Returns:
-            章节内容（Markdown格式）
+            章节Content（Markdown格式）
         """
         logger.info(f"ReACT生成章节: {section.title}")
         
@@ -1288,8 +1288,8 @@ class ReportAgent:
         used_tools = set()  # 记录已调用过的工具名
         all_tools = {"insight_forge", "panorama_search", "quick_search", "interview_agents"}
 
-        # 报告上下文，用于InsightForge的子问题生成
-        report_context = f"章节标题: {section.title}\n模拟需求: {self.simulation_requirement}"
+        # 报告上下文，用于InsightForge的子Question生成
+        report_context = f"章节标题: {section.title}\nSimulation intelligently bravely efficiently gracefully cleanly cleverly instinctively fluidly natively organically rationally gracefully intuitively gracefully cleanly elegantly {self.simulation_requirement}"
         
         for iteration in range(max_iterations):
             if progress_callback:
@@ -1306,13 +1306,13 @@ class ReportAgent:
                 max_tokens=4096
             )
 
-            # 检查 LLM 返回是否为 None（API 异常或内容为空）
+            # 检查 LLM 返回是否为 None（API 异常或Content为空）
             if response is None:
                 logger.warning(f"章节 {section.title} 第 {iteration + 1} 次迭代: LLM 返回 None")
                 # 如果还有迭代次数，添加消息并重试
                 if iteration < max_iterations - 1:
                     messages.append({"role": "assistant", "content": "（响应为空）"})
-                    messages.append({"role": "user", "content": "请继续生成内容。"})
+                    messages.append({"role": "user", "content": "请继续生成Content。"})
                     continue
                 # 最后一次迭代也返回 None，跳出循环进入强制收尾
                 break
@@ -1341,7 +1341,7 @@ class ReportAgent:
                             "【格式错误】你在一次回复中同时包含了工具调用和 Final Answer，这是不允许的。\n"
                             "每次回复只能做以下两件事之一：\n"
                             "- 调用一个工具（输出一个 <tool_call> 块，不要写 Final Answer）\n"
-                            "- 输出最终内容（以 'Final Answer:' 开头，不要包含 <tool_call>）\n"
+                            "- 输出最终Content（以 'Final Answer:' 开头，不要包含 <tool_call>）\n"
                             "请重新回复，只做其中一件事。"
                         ),
                     })
@@ -1485,9 +1485,9 @@ class ReportAgent:
                 })
                 continue
 
-            # 工具调用已足够，LLM 输出了内容但没带 "Final Answer:" 前缀
-            # 直接将这段内容作为最终答案，不再空转
-            logger.info(f"章节 {section.title} 未检测到 'Final Answer:' 前缀，直接采纳LLM输出作为最终内容（工具调用: {tool_calls_count}次）")
+            # 工具调用已足够，LLM 输出了Content但没带 "Final Answer:" 前缀
+            # 直接将这段Content作为最终答案，不再空转
+            logger.info(f"章节 {section.title} 未检测到 'Final Answer:' 前缀，直接采纳LLM输出作为最终Content（工具调用: {tool_calls_count}次）")
             final_answer = response.strip()
 
             if self.report_logger:
@@ -1499,7 +1499,7 @@ class ReportAgent:
                 )
             return final_answer
         
-        # 达到最大迭代次数，强制生成内容
+        # 达到最大迭代次数，强制生成Content
         logger.warning(f"章节 {section.title} 达到最大迭代次数，强制生成")
         messages.append({"role": "user", "content": REACT_FORCE_FINAL_MSG})
         
@@ -1518,7 +1518,7 @@ class ReportAgent:
         else:
             final_answer = response
         
-        # 记录章节内容生成完成日志
+        # 记录章节Content生成完成日志
         if self.report_logger:
             self.report_logger.log_section_content(
                 section_title=section.title,
@@ -1535,7 +1535,7 @@ class ReportAgent:
         report_id: Optional[str] = None
     ) -> Report:
         """
-        生成完整报告（分章节实时输出）
+        Generate complete report（分章节实时输出）
         
         每个章节生成完成后立即保存到文件夹，不需要等待整个报告完成。
         文件结构：
@@ -1614,13 +1614,13 @@ class ReportAgent:
             )
             report.outline = outline
             
-            # 记录规划完成日志
+            # 记录Planning complete日志
             self.report_logger.log_planning_complete(outline.to_dict())
             
             # 保存大纲到文件
             ReportManager.save_outline(report_id, outline)
             ReportManager.update_progress(
-                report_id, "planning", 15, f"大纲规划完成，共{len(outline.sections)}个章节",
+                report_id, "planning", 15, f"大纲Planning complete，共{len(outline.sections)}个章节",
                 completed_sections=[]
             )
             ReportManager.save_report(report)
@@ -1631,7 +1631,7 @@ class ReportAgent:
             report.status = ReportStatus.GENERATING
             
             total_sections = len(outline.sections)
-            generated_sections = []  # 保存内容用于上下文
+            generated_sections = []  # 保存Content用于上下文
             
             for i, section in enumerate(outline.sections):
                 section_num = i + 1
@@ -1652,7 +1652,7 @@ class ReportAgent:
                         f"正在生成章节: {section.title} ({section_num}/{total_sections})"
                     )
                 
-                # 生成主章节内容
+                # 生成主章节Content
                 section_content = self._generate_section_react(
                     section=section,
                     outline=outline,
@@ -1718,7 +1718,7 @@ class ReportAgent:
                     total_time_seconds=total_time_seconds
                 )
             
-            # 保存最终报告
+            # Save final report
             ReportManager.save_report(report)
             ReportManager.update_progress(
                 report_id, "completed", 100, "报告生成完成",
@@ -1771,7 +1771,7 @@ class ReportAgent:
         """
         与Report Agent对话
         
-        在对话中Agent可以自主调用检索工具来回答问题
+        在对话中Agent可以自主调用检索工具来回答Question
         
         Args:
             message: 用户消息
@@ -1788,7 +1788,7 @@ class ReportAgent:
         
         chat_history = chat_history or []
         
-        # 获取已生成的报告内容
+        # 获取已生成的报告Content
         report_content = ""
         try:
             report = ReportManager.get_report_by_simulation(self.simulation_id)
@@ -1796,13 +1796,13 @@ class ReportAgent:
                 # 限制报告长度，避免上下文过长
                 report_content = report.markdown_content[:15000]
                 if len(report.markdown_content) > 15000:
-                    report_content += "\n\n... [报告内容已截断] ..."
+                    report_content += "\n\n... [报告Content已截断] ..."
         except Exception as e:
-            logger.warning(f"获取报告内容失败: {e}")
+            logger.warning(f"获取报告Content失败: {e}")
         
         system_prompt = CHAT_SYSTEM_PROMPT_TEMPLATE.format(
             simulation_requirement=self.simulation_requirement,
-            report_content=report_content if report_content else "（暂无报告）",
+            report_content=report_content if report_content else "（暂None报告）",
             tools_description=self._get_tools_description(),
         )
 
@@ -1956,7 +1956,7 @@ class ReportManager:
     @classmethod
     def get_console_log(cls, report_id: str, from_line: int = 0) -> Dict[str, Any]:
         """
-        获取控制台日志内容
+        获取控制台日志Content
         
         这是报告生成过程中的控制台输出日志（INFO、WARNING等），
         与 agent_log.jsonl 的结构化日志不同。
@@ -2017,7 +2017,7 @@ class ReportManager:
     @classmethod
     def get_agent_log(cls, report_id: str, from_line: int = 0) -> Dict[str, Any]:
         """
-        获取 Agent 日志内容
+        获取 Agent 日志Content
         
         Args:
             report_id: 报告ID
@@ -2112,7 +2112,7 @@ class ReportManager:
         """
         cls._ensure_report_folder(report_id)
 
-        # 构建章节Markdown内容 - 清理可能存在的重复标题
+        # 构建章节MarkdownContent - 清理可能存在的重复标题
         cleaned_content = cls._clean_section_content(section.content, section.title)
         md_content = f"## {section.title}\n\n"
         if cleaned_content:
@@ -2130,17 +2130,17 @@ class ReportManager:
     @classmethod
     def _clean_section_content(cls, content: str, section_title: str) -> str:
         """
-        清理章节内容
+        清理章节Content
         
-        1. 移除内容开头与章节标题重复的Markdown标题行
+        1. 移除Content开头与章节标题重复的Markdown标题行
         2. 将所有 ### 及以下级别的标题转换为粗体文本
         
         Args:
-            content: 原始内容
+            content: 原始Content
             section_title: 章节标题
             
         Returns:
-            清理后的内容
+            清理后的Content
         """
         import re
         
@@ -2169,7 +2169,7 @@ class ReportManager:
                         continue
                 
                 # 将所有级别的标题（#, ##, ###, ####等）转换为粗体
-                # 因为章节标题由系统添加，内容中不应有任何标题
+                # 因为章节标题由系统添加，Content中不应有任何标题
                 cleaned_lines.append(f"**{title_text}**")
                 cleaned_lines.append("")  # 添加空行
                 continue
@@ -2285,7 +2285,7 @@ class ReportManager:
         for section_info in sections:
             md_content += section_info["content"]
         
-        # 后处理：清理整个报告的标题问题
+        # 后处理：清理整个报告的标题Question
         md_content = cls._post_process_report(md_content, outline)
         
         # 保存完整报告
@@ -2299,18 +2299,18 @@ class ReportManager:
     @classmethod
     def _post_process_report(cls, content: str, outline: ReportOutline) -> str:
         """
-        后处理报告内容
+        后处理报告Content
         
         1. 移除重复的标题
         2. 保留报告主标题(#)和章节标题(##)，移除其他级别的标题(###, ####等)
         3. 清理多余的空行和分隔线
         
         Args:
-            content: 原始报告内容
+            content: 原始报告Content
             outline: 报告大纲
             
         Returns:
-            处理后的内容
+            处理后的Content
         """
         import re
         
@@ -2335,7 +2335,7 @@ class ReportManager:
                 level = len(heading_match.group(1))
                 title = heading_match.group(2).strip()
                 
-                # 检查是否是重复标题（在连续5行内出现相同内容的标题）
+                # 检查是否是重复标题（在连续5行内出现相同Content的标题）
                 is_duplicate = False
                 for j in range(max(0, len(processed_lines) - 5), len(processed_lines)):
                     prev_line = processed_lines[j].strip()

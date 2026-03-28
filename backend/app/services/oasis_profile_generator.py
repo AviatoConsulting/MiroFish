@@ -141,7 +141,7 @@ class OasisAgentProfile:
 
 class OasisProfileGenerator:
     """
-    OASIS Profile生成器
+    OASIS Profile Generator
     
     将Zep图谱中的实体转换为OASIS模拟所需的Agent Profile
     
@@ -614,7 +614,7 @@ class OasisProfileGenerator:
         if json_match:
             json_str = json_match.group()
             
-            # 3. 处理字符串中的换行符问题
+            # 3. 处理字符串中的换行符Question
             # 找到所有字符串值并替换其中的换行符
             def fix_string_newlines(match):
                 s = match.group(0)
@@ -684,11 +684,11 @@ class OasisProfileGenerator:
         """构建个人实体的详细人设提示词"""
         
         attrs_str = json.dumps(entity_attributes, ensure_ascii=False) if entity_attributes else "无"
-        context_str = context[:3000] if context else "无额外上下文"
+        context_str = context[:3000] if context else "无Additional context"
         
         return f"""为实体生成详细的社交媒体用户人设,最大程度还原已有现实情况。
 
-实体名称: {entity_name}
+Entity name: {entity_name}
 实体类型: {entity_type}
 实体摘要: {entity_summary}
 实体属性: {attrs_str}
@@ -733,11 +733,11 @@ class OasisProfileGenerator:
         """构建群体/机构实体的详细人设提示词"""
         
         attrs_str = json.dumps(entity_attributes, ensure_ascii=False) if entity_attributes else "无"
-        context_str = context[:3000] if context else "无额外上下文"
+        context_str = context[:3000] if context else "无Additional context"
         
         return f"""为机构/群体实体生成详细的社交媒体账号设定,最大程度还原已有现实情况。
 
-实体名称: {entity_name}
+Entity name: {entity_name}
 实体类型: {entity_type}
 实体摘要: {entity_summary}
 实体属性: {attrs_str}
