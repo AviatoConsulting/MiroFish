@@ -122,7 +122,7 @@ class SimulationManager:
     4. Prepare all necessary files for preset scripts
     """
     
-    # 模拟数据存储目录
+    #  Simulation data storage directory 
     SIMULATION_DATA_DIR = os.path.join(
         os.path.dirname(__file__), 
         '../../uploads/simulations'
@@ -136,7 +136,7 @@ class SimulationManager:
         self._simulations: Dict[str, SimulationState] = {}
     
     def _get_simulation_dir(self, simulation_id: str) -> str:
-        """获取Simulation data directory"""
+        """ get Simulation data directory"""
         sim_dir = os.path.join(self.SIMULATION_DATA_DIR, simulation_id)
         os.makedirs(sim_dir, exist_ok=True)
         return sim_dir
@@ -240,9 +240,9 @@ class SimulationManager:
         Prepare simulation environment (Fully automated)
         
         Steps:
-        1. 从Zep图谱读取并过滤实体
+        1.  from Zep Graph reads and filters entities 
         2. Generate OASIS Agent Profile for each entity (optional LLM enhancement, parallel support)
-        3. Use LLM to intelligently generate simulation configuration parameters（时间、活跃度、发言频率等）
+        3. Use LLM to intelligently generate simulation configuration parameters (time, activity, speaking frequency, etc.) 
         4. Save configuration and Profile files
         5. Copy preset scripts to simulation directory
         
@@ -456,7 +456,7 @@ class SimulationManager:
             raise
     
     def get_simulation(self, simulation_id: str) -> Optional[SimulationState]:
-        """获取模拟状态"""
+        """ Get simulation status """
         return self._load_simulation_state(simulation_id)
     
     def list_simulations(self, project_id: Optional[str] = None) -> List[SimulationState]:

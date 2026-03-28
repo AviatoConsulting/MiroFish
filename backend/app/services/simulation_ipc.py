@@ -194,7 +194,7 @@ class SimulationIPCClient:
         timeout: float = 60.0
     ) -> IPCResponse:
         """
-        发送Single Agent interview命令
+         send Single Agent interview command 
         
         Args:
             agent_id: Agent ID
@@ -228,10 +228,10 @@ class SimulationIPCClient:
         timeout: float = 120.0
     ) -> IPCResponse:
         """
-        发送Batch interview命令
+         send Batch interview command 
         
         Args:
-            interviews: List of interviews, each element contains  {"agent_id": int, "prompt": str, "platform": str(可选)}
+            interviews: List of interviews, each element contains  {"agent_id": int, "prompt": str, "platform": str( Optional )}
             platform: Default platform (optional, overridden by platform in each interview item)
                 - "twitter": Default to interview Twitter platform
                 - "reddit": Default to interview Reddit platform
@@ -253,7 +253,7 @@ class SimulationIPCClient:
     
     def send_close_env(self, timeout: float = 30.0) -> IPCResponse:
         """
-        发送Close environment命令
+         send Close environment command 
         
         Args:
             timeout: Timeout

@@ -132,12 +132,12 @@ class SimulationRunState:
     recent_actions: List[AgentAction] = field(default_factory=list)
     max_recent_actions: int = 50
     
-    # 时间戳
+    #  Timestamp 
     started_at: Optional[str] = None
     updated_at: str = field(default_factory=lambda: datetime.now().isoformat())
     completed_at: Optional[str] = None
     
-    # 错误信息
+    #  error message 
     error: Optional[str] = None
     
     # Process ID (for stopping)
@@ -165,7 +165,7 @@ class SimulationRunState:
             "simulated_hours": self.simulated_hours,
             "total_simulation_hours": self.total_simulation_hours,
             "progress_percent": round(self.current_round / max(self.total_rounds, 1) * 100, 1),
-            # 各平台独立轮次和时间
+            #  Independent rounds and times for each platform 
             "twitter_current_round": self.twitter_current_round,
             "reddit_current_round": self.reddit_current_round,
             "twitter_simulated_hours": self.twitter_simulated_hours,
@@ -256,7 +256,7 @@ class SimulationRunner:
                 total_rounds=data.get("total_rounds", 0),
                 simulated_hours=data.get("simulated_hours", 0),
                 total_simulation_hours=data.get("total_simulation_hours", 0),
-                # 各平台独立轮次和时间
+                #  Independent rounds and times for each platform 
                 twitter_current_round=data.get("twitter_current_round", 0),
                 reddit_current_round=data.get("reddit_current_round", 0),
                 twitter_simulated_hours=data.get("twitter_simulated_hours", 0),
@@ -321,8 +321,8 @@ class SimulationRunner:
         Start simulation
         
         Args:
-            simulation_id: 模拟ID
-            platform: 运行平台 (twitter/reddit/parallel)
+            simulation_id:  Simulation ID
+            platform:  Running platform  (twitter/reddit/parallel)
             max_rounds: Max simulation rounds (optional, for truncating long simulations)
             enable_graph_memory_update: Whether to dynamically update Agent activities to Zep graph
             graph_id: Zep graph ID (required when graph update is enabled)
@@ -404,7 +404,7 @@ class SimulationRunner:
         action_queue = Queue()
         cls._action_queues[simulation_id] = action_queue
         
-        # Start simulation进程
+        # Start simulation process 
         try:
             # Build run command using full path
             # New log structure:
@@ -427,9 +427,9 @@ class SimulationRunner:
             main_log_file = open(main_log_path, 'w', encoding='utf-8')
             
             # Set subprocess env vars to ensure UTF-8 encoding on Windows
-            # 这可以修复第三方库（如 OASIS）读取文件时未指定编码的问题
+            #  This can fix third-party libraries like  OASIS ) The problem of not specifying encoding when reading files 
             env = os.environ.copy()
-            env['PYTHONUTF8'] = '1'  # Python 3.7+ 支持，让所有 open() 默认使用 UTF-8
+            env['PYTHONUTF8'] = '1'  # Python 3.7+  support, let all  open()  Used by default  UTF-8
             env['PYTHONIOENCODING'] = 'utf-8'  # Ensure stdout/stderr use UTF-8
             
             # Set working directory to simulation directory (databases, etc. generated here)
@@ -479,7 +479,7 @@ class SimulationRunner:
         """Monitor simulation process, parse action log"""
         sim_dir = os.path.join(cls.RUN_STATE_DIR, simulation_id)
         
-        # New log structure:分平台的动作日志
+        # New log structure: Action logs by platform 
         twitter_actions_log = os.path.join(sim_dir, "twitter", "actions.jsonl")
         reddit_actions_log = os.path.join(sim_dir, "reddit", "actions.jsonl")
         
@@ -506,7 +506,7 @@ class SimulationRunner:
                         reddit_actions_log, reddit_position, state, "reddit"
                     )
                 
-                # 更新状态
+                #  update status 
                 cls._save_run_state(state)
                 time.sleep(2)
             
@@ -554,7 +554,7 @@ class SimulationRunner:
                     ZepGraphMemoryManager.stop_updater(simulation_id)
                     logger.info(f"Graph memory update stopped: simulation_id={simulation_id}")
                 except Exception as e:
-                    logger.error(f"Stop graph memory updater失败: {e}")
+                    logger.error(f"Stop graph memory updater failed : {e}")
                 cls._graph_memory_enabled.pop(simulation_id, None)
             
             # Clean up process resources
@@ -590,7 +590,7 @@ class SimulationRunner:
             log_path: Log file path
             position: Last read position
             state: Runtime status object
-            platform: 平台名称 (twitter/reddit)
+            platform:  Platform name  (twitter/reddit)
             
         Returns:
             New read position
@@ -725,7 +725,7 @@ class SimulationRunner:
         if IS_WINDOWS:
             # Windows: Use taskkill to terminate process tree
             # /F = Force terminate, /T = Terminate process tree (including child processes)
-            logger.info(f"Terminate process树 (Windows): simulation={simulation_id}, pid={process.pid}")
+            logger.info(f"Terminate process tree  (Windows): simulation={simulation_id}, pid={process.pid}")
             try:
                 # Try graceful termination first
                 subprocess.run(
@@ -737,7 +737,7 @@ class SimulationRunner:
                     process.wait(timeout=timeout)
                 except subprocess.TimeoutExpired:
                     # Force terminate
-                    logger.warning(f"进程未响应，Force terminate: {simulation_id}")
+                    logger.warning(f" The process is not responding, Force terminate: {simulation_id}")
                     subprocess.run(
                         ['taskkill', '/F', '/PID', str(process.pid), '/T'],
                         capture_output=True,
@@ -755,7 +755,7 @@ class SimulationRunner:
             # Unix: Use process group termination
             # Since start_new_session=True was used, process group ID equals main process PID
             pgid = os.getpgid(process.pid)
-            logger.info(f"Terminate process组 (Unix): simulation={simulation_id}, pgid={pgid}")
+            logger.info(f"Terminate process group  (Unix): simulation={simulation_id}, pgid={pgid}")
             
             # Send SIGTERM to entire process group first
             os.killpg(pgid, signal.SIGTERM)
@@ -764,7 +764,7 @@ class SimulationRunner:
                 process.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
                 # If process hasn't ended after timeout, force send SIGKILL
-                logger.warning(f"进程组未响应 SIGTERM，Force terminate: {simulation_id}")
+                logger.warning(f" Process group not responding  SIGTERM , Force terminate: {simulation_id}")
                 os.killpg(pgid, signal.SIGKILL)
                 process.wait(timeout=5)
     
@@ -773,7 +773,7 @@ class SimulationRunner:
         """Stop simulation"""
         state = cls.get_run_state(simulation_id)
         if not state:
-            raise ValueError(f"模拟不存在: {simulation_id}")
+            raise ValueError(f" Simulation does not exist : {simulation_id}")
         
         if state.runner_status not in [RunnerStatus.RUNNING, RunnerStatus.PAUSED]:
             raise ValueError(f"Simulation is not running: {simulation_id}, status={state.runner_status}")
@@ -790,8 +790,8 @@ class SimulationRunner:
                 # Process no longer exists
                 pass
             except Exception as e:
-                logger.error(f"Terminate process组失败: {simulation_id}, error={e}")
-                # 回退到直接Terminate process
+                logger.error(f"Terminate process group failed : {simulation_id}, error={e}")
+                #  Fallback to direct Terminate process
                 try:
                     process.terminate()
                     process.wait(timeout=5)
@@ -810,7 +810,7 @@ class SimulationRunner:
                 ZepGraphMemoryManager.stop_updater(simulation_id)
                 logger.info(f"Graph memory update stopped: simulation_id={simulation_id}")
             except Exception as e:
-                logger.error(f"Stop graph memory updater失败: {e}")
+                logger.error(f"Stop graph memory updater failed : {e}")
             cls._graph_memory_enabled.pop(simulation_id, None)
         
         logger.info(f"Simulation stopped: {simulation_id}")
@@ -829,7 +829,7 @@ class SimulationRunner:
         Read actions from single action file
         
         Args:
-            file_path: 动作Log file path
+            file_path:  action Log file path
             default_platform: Default platform (used when action record lacks platform field)
             platform_filter: Filter platform
             agent_id: Filter Agent ID
@@ -860,7 +860,7 @@ class SimulationRunner:
                     # Get platform: prioritize platform in record, fallback to default platform
                     record_platform = data.get("platform") or default_platform or ""
                     
-                    # 过滤
+                    #  filter 
                     if platform_filter and record_platform != platform_filter:
                         continue
                     if agent_id is not None and data.get("agent_id") != agent_id:
@@ -897,9 +897,9 @@ class SimulationRunner:
         Get complete action history for all platforms (no pagination limit)
         
         Args:
-            simulation_id: 模拟ID
-            platform: Filter platform（twitter/reddit）
-            agent_id: 过滤Agent
+            simulation_id:  Simulation ID
+            platform: Filter platform ( twitter/reddit ) 
+            agent_id:  filter Agent
             round_num: Filter rounds
             
         Returns:
@@ -960,15 +960,15 @@ class SimulationRunner:
         Get action history (with pagination)
         
         Args:
-            simulation_id: 模拟ID
+            simulation_id:  Simulation ID
             limit: Return quantity limit
             offset: Offset amount
             platform: Filter platform
-            agent_id: 过滤Agent
+            agent_id:  filter Agent
             round_num: Filter rounds
             
         Returns:
-            动作列表
+             action list 
         """
         actions = cls.get_all_actions(
             simulation_id=simulation_id,
@@ -977,7 +977,7 @@ class SimulationRunner:
             round_num=round_num
         )
         
-        # 分页
+        #  Pagination 
         return actions[offset:offset + limit]
     
     @classmethod
@@ -991,7 +991,7 @@ class SimulationRunner:
         Get simulation timeline (aggregated by rounds)
         
         Args:
-            simulation_id: 模拟ID
+            simulation_id:  Simulation ID
             start_round: Start round
             end_round: End round
             
@@ -1112,7 +1112,7 @@ class SimulationRunner:
         Note: will not delete config files (simulation_config.json) and profile files
         
         Args:
-            simulation_id: 模拟ID
+            simulation_id:  Simulation ID
             
         Returns:
             Cleanup result info
@@ -1163,7 +1163,7 @@ class SimulationRunner:
                     except Exception as e:
                         errors.append(f"Failed to delete {dir_name}/actions.jsonl: {str(e)}")
         
-        # 清理Runtime status in memory
+        #  clean up Runtime status in memory
         if simulation_id in cls._run_states:
             del cls._run_states[simulation_id]
         
@@ -1203,7 +1203,7 @@ class SimulationRunner:
         try:
             ZepGraphMemoryManager.stop_all()
         except Exception as e:
-            logger.error(f"Stop graph memory updater失败: {e}")
+            logger.error(f"Stop graph memory updater failed : {e}")
         cls._graph_memory_enabled.clear()
         
         # Copy dictionary to avoid modifying during iteration
@@ -1218,7 +1218,7 @@ class SimulationRunner:
                         # Use cross-platform process termination methods
                         cls._terminate_process(process, simulation_id, timeout=5)
                     except (ProcessLookupError, OSError):
-                        # 进程可能已经不存在，尝试直接终止
+                        #  The process may no longer exist, try to terminate it directly 
                         try:
                             process.terminate()
                             process.wait(timeout=3)
@@ -1371,7 +1371,7 @@ class SimulationRunner:
         Check if simulation environment is alive (can receive Interview command)
 
         Args:
-            simulation_id: 模拟ID
+            simulation_id:  Simulation ID
 
         Returns:
             True implies environment is alive, False implies environment closed
@@ -1389,7 +1389,7 @@ class SimulationRunner:
         Get detailed status info of simulation environment
 
         Args:
-            simulation_id: 模拟ID
+            simulation_id:  Simulation ID
 
         Returns:
             Status details dictionary, containing status, twitter_available, reddit_available, timestamp
@@ -1432,30 +1432,30 @@ class SimulationRunner:
         Interview a single Agent
 
         Args:
-            simulation_id: 模拟ID
+            simulation_id:  Simulation ID
             agent_id: Agent ID
-            prompt: 采访问题
-            platform: 指定平台（可选）
-                - "twitter": 只采访Twitter平台
-                - "reddit": 只采访Reddit平台
-                - None: 双平台模拟时同时采访两个平台，返回整合结果
-            timeout: 超时时间（秒）
+            prompt:  interview questions 
+            platform:  Specify platform (optional) 
+                - "twitter":  Interview only Twitter platform 
+                - "reddit":  Interview only Reddit platform 
+                - None:  During dual-platform simulation, interview two platforms at the same time and return the integrated results. 
+            timeout:  Timeout (seconds) 
 
         Returns:
             Interview result dictionary
 
         Raises:
             ValueError: Simulation doesn't exist or environment not running
-            TimeoutError: 等待响应超时
+            TimeoutError:  Timeout waiting for response 
         """
         sim_dir = os.path.join(cls.RUN_STATE_DIR, simulation_id)
         if not os.path.exists(sim_dir):
-            raise ValueError(f"模拟不存在: {simulation_id}")
+            raise ValueError(f" Simulation does not exist : {simulation_id}")
 
         ipc_client = SimulationIPCClient(sim_dir)
 
         if not ipc_client.check_env_alive():
-            raise ValueError(f"模拟环境未运行 or closed, cannot execute Interview: {simulation_id}")
+            raise ValueError(f" The simulation environment is not running  or closed, cannot execute Interview: {simulation_id}")
 
         logger.info(f"Sending Interview command: simulation_id={simulation_id}, agent_id={agent_id}, platform={platform}")
 
@@ -1495,29 +1495,29 @@ class SimulationRunner:
         Batch interview multiple Agents
 
         Args:
-            simulation_id: 模拟ID
-            interviews: 采访列表，每个元素包含 {"agent_id": int, "prompt": str, "platform": str(可选)}
-            platform: 默认平台（可选，会被每个采访项的platform覆盖）
-                - "twitter": 默认只采访Twitter平台
-                - "reddit": 默认只采访Reddit平台
-                - None: 双平台模拟时每个Agent同时采访两个平台
-            timeout: 超时时间（秒）
+            simulation_id:  Simulation ID
+            interviews:  List of interviews, each element contains  {"agent_id": int, "prompt": str, "platform": str( Optional )}
+            platform:  Default platform (optional, will be used for each interview item platform coverage) 
+                - "twitter":  Interview only by default Twitter platform 
+                - "reddit":  Interview only by default Reddit platform 
+                - None:  When simulating dual platforms, each Agent Interview on two platforms at the same time 
+            timeout:  Timeout (seconds) 
 
         Returns:
-            批量Interview result dictionary
+             batch Interview result dictionary
 
         Raises:
             ValueError: Simulation doesn't exist or environment not running
-            TimeoutError: 等待响应超时
+            TimeoutError:  Timeout waiting for response 
         """
         sim_dir = os.path.join(cls.RUN_STATE_DIR, simulation_id)
         if not os.path.exists(sim_dir):
-            raise ValueError(f"模拟不存在: {simulation_id}")
+            raise ValueError(f" Simulation does not exist : {simulation_id}")
 
         ipc_client = SimulationIPCClient(sim_dir)
 
         if not ipc_client.check_env_alive():
-            raise ValueError(f"模拟环境未运行 or closed, cannot execute Interview: {simulation_id}")
+            raise ValueError(f" The simulation environment is not running  or closed, cannot execute Interview: {simulation_id}")
 
         logger.info(f"Sending batch Interview command: simulation_id={simulation_id}, count={len(interviews)}, platform={platform}")
 
@@ -1553,28 +1553,28 @@ class SimulationRunner:
         """
         Interview all Agents (Global interview)
 
-        使用相同的问题采访模拟中的所有Agent
+         Use the same questions to interview all in the simulation Agent
 
         Args:
-            simulation_id: 模拟ID
-            prompt: 采访问题（所有Agent使用相同问题）
-            platform: 指定平台（可选）
-                - "twitter": 只采访Twitter平台
-                - "reddit": 只采访Reddit平台
-                - None: 双平台模拟时每个Agent同时采访两个平台
-            timeout: 超时时间（秒）
+            simulation_id:  Simulation ID
+            prompt:  Interview questions (all Agent using the same question) 
+            platform:  Specify platform (optional) 
+                - "twitter":  Interview only Twitter platform 
+                - "reddit":  Interview only Reddit platform 
+                - None:  When simulating dual platforms, each Agent Interview on two platforms at the same time 
+            timeout:  Timeout (seconds) 
 
         Returns:
-            全局Interview result dictionary
+             overall situation Interview result dictionary
         """
         sim_dir = os.path.join(cls.RUN_STATE_DIR, simulation_id)
         if not os.path.exists(sim_dir):
-            raise ValueError(f"模拟不存在: {simulation_id}")
+            raise ValueError(f" Simulation does not exist : {simulation_id}")
 
         # Fetch all Agent info from config file
         config_path = os.path.join(sim_dir, "simulation_config.json")
         if not os.path.exists(config_path):
-            raise ValueError(f"模拟配置不存在: {simulation_id}")
+            raise ValueError(f" Impersonation configuration does not exist : {simulation_id}")
 
         with open(config_path, 'r', encoding='utf-8') as f:
             config = json.load(f)
@@ -1609,27 +1609,27 @@ class SimulationRunner:
         timeout: float = 30.0
     ) -> Dict[str, Any]:
         """
-        关闭模拟环境（而不是Stop simulation进程）
+         Close the simulation environment (instead of Stop simulation process) 
         
         Send close environment command to simulation, causing elegant exit from await-command mode
         
         Args:
-            simulation_id: 模拟ID
-            timeout: 超时时间（秒）
+            simulation_id:  Simulation ID
+            timeout:  Timeout (seconds) 
             
         Returns:
             Operation result dictionary
         """
         sim_dir = os.path.join(cls.RUN_STATE_DIR, simulation_id)
         if not os.path.exists(sim_dir):
-            raise ValueError(f"模拟不存在: {simulation_id}")
+            raise ValueError(f" Simulation does not exist : {simulation_id}")
         
         ipc_client = SimulationIPCClient(sim_dir)
         
         if not ipc_client.check_env_alive():
             return {
                 "success": True,
-                "message": "环境已经关闭"
+                "message": " The environment is closed "
             }
         
         logger.info(f"Sending close environment command: simulation_id={simulation_id}")
@@ -1639,7 +1639,7 @@ class SimulationRunner:
             
             return {
                 "success": response.status.value == "completed",
-                "message": "环境关闭命令已发送",
+                "message": " Environment shutdown command sent ",
                 "result": response.result,
                 "timestamp": response.timestamp
             }
@@ -1647,7 +1647,7 @@ class SimulationRunner:
             # Timeout may be caused by environment inherently shutting down
             return {
                 "success": True,
-                "message": "环境关闭命令已发送（等待响应超时，环境可能正在关闭）"
+                "message": " Environment shutdown command sent (timeout waiting for response, environment may be shutting down) "
             }
     
     @classmethod
@@ -1720,13 +1720,13 @@ class SimulationRunner:
         Fetch Interview history records (loaded from database)
         
         Args:
-            simulation_id: 模拟ID
+            simulation_id:  Simulation ID
             platform: Platform type (reddit/twitter/None)
                 - "reddit": Only fetch Reddit platform's history
                 - "twitter": Only fetch Twitter platform's history
                 - None: Fetch all history from both platforms
             agent_id: Specify Agent ID (optional, fetch this Agent's history exclusively)
-            limit: 每个平台Return quantity limit
+            limit:  every platform Return quantity limit
             
         Returns:
             Interview history record list

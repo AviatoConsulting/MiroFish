@@ -417,7 +417,7 @@ class TwitterSimulationRunner:
             return json.load(f)
     
     def _get_profile_path(self) -> str:
-        """Get Profile file path（OASIS Twitter uses CSV format）"""
+        """Get Profile file path ( OASIS Twitter uses CSV format ) """
         return os.path.join(self.simulation_dir, "twitter_profiles.csv")
     
     def _get_db_path(self) -> str:

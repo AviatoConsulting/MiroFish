@@ -1,6 +1,6 @@
 """
-OASIS 双平台并行Simulation preset script
-同时Run Twitter和Reddit simulation，读取相同的配置文件
+OASIS  Dual platforms in parallel Simulation preset script
+ At the same time Run Twitter and Reddit simulation , reads the same configuration file 
 
 Features:
 - Dual-platform (Twitter + Reddit) parallel simulation
@@ -18,11 +18,11 @@ Usage:
 Log structure:
     sim_xxx/
     ├── twitter/
-    │   └── actions.jsonl    # Twitter 平台动作日志
+    │   └── actions.jsonl    # Twitter  Platform action log 
     ├── reddit/
-    │   └── actions.jsonl    # Reddit 平台动作日志
-    ├── simulation.log       # 主模拟进程日志
-    └── run_state.json       # 运行状态（API 查询用）
+    │   └── actions.jsonl    # Reddit  Platform action log 
+    ├── simulation.log       #  Main simulation process log 
+    └── run_state.json       #  Running status ( API  for inquiry) 
 """
 
 # ============================================================
@@ -33,7 +33,7 @@ import sys
 import os
 
 if sys.platform == 'win32':
-    # 设置 Python Default I/O 编码为 UTF-8
+    #  settings  Python Default I/O  encoded as  UTF-8
     # This affects all open() calls without specified encoding
     os.environ.setdefault('PYTHONUTF8', '1')
     os.environ.setdefault('PYTHONIOENCODING', 'utf-8')
@@ -44,7 +44,7 @@ if sys.platform == 'win32':
     if hasattr(sys.stderr, 'reconfigure'):
         sys.stderr.reconfigure(encoding='utf-8', errors='replace')
     
-    # 强制设置Default编码（影响 open() 函数的Default编码）
+    #  Mandatory setting Default encoding (affects  open()  Functional Default encoding) 
     # Note: This must be set when Python starts, setting it at runtime may not work
     # So we also need to monkey-patch the built-in open function
     import builtins
@@ -53,7 +53,7 @@ if sys.platform == 'win32':
     def _utf8_open(file, mode='r', buffering=-1, encoding=None, errors=None, 
                    newline=None, closefd=True, opener=None):
         """
-        包装 open() 函数，对于文本模式Default使用 UTF-8 编码
+         packaging  open()  function, for text mode Default use  UTF-8  encoding 
         This can fix 3rd-party libs (like OASIS) not specifying encoding when reading files
         """
         # Only set Default encoding for text mode (non-binary) where encoding is not specified
@@ -353,7 +353,7 @@ class ParallelIPCHandler:
             platform: Specify platform (optional)
                 - "twitter": Only interview Twitter platform
                 - "reddit": Only interview Reddit platform
-                - None/不指定: Interview both platforms simultaneously, return integrated result
+                - None/ Not specified : Interview both platforms simultaneously, return integrated result
             
         Returns:
             True represents success, False represents failure
@@ -423,7 +423,7 @@ class ParallelIPCHandler:
             platform: Default platform (can be overridden by each interview item)
                 - "twitter": Only interview Twitter platform
                 - "reddit": Only interview Reddit platform
-                - None/不指定: Interview both platforms simultaneously for each Agent
+                - None/ Not specified : Interview both platforms simultaneously for each Agent
         """
         # Group by platform
         twitter_interviews = []
@@ -637,7 +637,7 @@ def get_agent_names_from_config(config: Dict[str, Any]) -> Dict[int, str]:
     This allows showing real entity names in actions.jsonl instead of placeholders like 'Agent_0'
     
     Args:
-        config: simulation_config.json 的内容
+        config: simulation_config.json  content 
         
     Returns:
         agent_id -> entity_name  mapping dict
@@ -669,7 +669,7 @@ def fetch_new_actions_from_db(
         
     Returns:
         (actions_list, new_last_rowid)
-        - actions_list: Action list, each element contains agent_id, agent_name, action_type, action_args（includes context information）
+        - actions_list: Action list, each element contains agent_id, agent_name, action_type, action_args ( includes context information ) 
         - new_last_rowid: New max rowid value
     """
     actions = []
@@ -1141,7 +1141,7 @@ async def run_twitter_simulation(
         available_actions=TWITTER_ACTIONS,
     )
     
-    # 从配置文件获取 Agent 真实名称 mapping（使用 entity_name 而非Default的 Agent_X）
+    #  Get from configuration file  Agent  real name  mapping (Use  entity_name  rather than Default of  Agent_X ) 
     agent_names = get_agent_names_from_config(config)
     # If agent not in config, use OASIS Default name
     for agent_id, agent in result.agent_graph.get_agents():
@@ -1332,7 +1332,7 @@ async def run_reddit_simulation(
         available_actions=REDDIT_ACTIONS,
     )
     
-    # 从配置文件获取 Agent 真实名称 mapping（使用 entity_name 而非Default的 Agent_X）
+    #  Get from configuration file  Agent  real name  mapping (Use  entity_name  rather than Default of  Agent_X ) 
     agent_names = get_agent_names_from_config(config)
     # If agent not in config, use OASIS Default name
     for agent_id, agent in result.agent_graph.get_agents():
@@ -1522,7 +1522,7 @@ async def main():
     
     args = parser.parse_args()
     
-    # Create shutdown event at the start of main function，Ensure the whole program can respond to exit signals
+    # Create shutdown event at the start of main function , Ensure the whole program can respond to exit signals
     global _shutdown_event
     _shutdown_event = asyncio.Event()
     

@@ -248,7 +248,7 @@ class ProjectManager:
             original_filename: Original filename
             
         Returns:
-            File info字典 {filename, path, size}
+            File info dictionary  {filename, path, size}
         """
         files_dir = cls._get_project_files_dir(project_id)
         os.makedirs(files_dir, exist_ok=True)
@@ -291,7 +291,7 @@ class ProjectManager:
     
     @classmethod
     def get_project_files(cls, project_id: str) -> List[str]:
-        """Get project的所有文件路径"""
+        """Get project All file paths of """
         files_dir = cls._get_project_files_dir(project_id)
         
         if not os.path.exists(files_dir):

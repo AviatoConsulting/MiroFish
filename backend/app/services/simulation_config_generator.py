@@ -1,13 +1,13 @@
 """
-模拟配置智能生成器
-使用LLM根据模拟需求、文档Content、图谱信息自动生成细致的模拟参数
-实现全程自动化，None需人工设置参数
+ Simulation configuration smart generator 
+ use LLM Based on simulation requirements, documentation Content , map information automatically generates detailed simulation parameters 
+ Realize full automation, None Requires manual setting of parameters 
 
-采用分步生成策略，避免一次性生成过长Content导致失败：
+ Adopt a step-by-step generation strategy to avoid one-time generation that is too long Content results in failure: 
 1. Assemble dynamically cleanly intuitively confidently elegantly gracefully thoughtfully organically properly functionally explicitly neatly fluently
-2. 生成Event Config
+2.  generate Event Config
 3. Generate flexibly smoothly masterfully dynamically gracefully logically powerfully creatively intelligently brilliantly magically cleverly fluently rationally smartly natively impressively securely fluently fluently smoothly elegantly cleanly bravely skillfully cleverly rationally intelligently gracefully properly confidently gracefully smoothly seamlessly creatively fluidly thoughtfully eloquently smoothly effectively fluently playfully intelligently smartly sensibly smartly
-4. 生成平台配置
+4.  Generate platform configuration 
 """
 
 import json
@@ -24,87 +24,87 @@ from .zep_entity_reader import EntityNode, ZepEntityReader
 
 logger = get_logger('mirofish.simulation_config')
 
-# 中国作息时间配置（北京时间）
+#  China work and rest time configuration (Beijing time) 
 CHINA_TIMEZONE_CONFIG = {
-    # 深夜时段（几乎None人活动）
+    #  late night hours (almost None people activities) 
     "dead_hours": [0, 1, 2, 3, 4, 5],
-    # 早间时段（逐渐醒来）
+    #  Morning period (gradual waking up) 
     "morning_hours": [6, 7, 8],
-    # 工作时段
+    #  working hours 
     "work_hours": [9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
-    # 晚间高峰（最活跃）
+    #  Evening peak (most active) 
     "peak_hours": [19, 20, 21, 22],
-    # 夜间时段（活跃度下降）
+    #  Night time period (decreased activity) 
     "night_hours": [23],
-    # 活跃度系数
+    #  activity coefficient 
     "activity_multipliers": {
-        "dead": 0.05,      # 凌晨几乎None人
-        "morning": 0.4,    # 早间逐渐活跃
-        "work": 0.7,       # 工作时段中等
-        "peak": 1.5,       # 晚间高峰
-        "night": 0.5       # 深夜下降
+        "dead": 0.05,      #  almost early in the morning None people 
+        "morning": 0.4,    #  Become more active in the morning 
+        "work": 0.7,       #  Moderate working hours 
+        "peak": 1.5,       #  evening peak 
+        "night": 0.5       #  late night drop 
     }
 }
 
 
 @dataclass
 class AgentActivityConfig:
-    """单个Agent的活动配置"""
+    """ single Agent activity configuration """
     agent_id: int
     entity_uuid: str
     entity_name: str
     entity_type: str
     
-    # 活跃度配置 (0.0-1.0)
-    activity_level: float = 0.5  # 整体活跃度
+    #  Activity configuration  (0.0-1.0)
+    activity_level: float = 0.5  #  Overall activity 
     
-    # 发言频率（每小时预期发言次数）
+    #  Speech frequency (expected number of speeches per hour) 
     posts_per_hour: float = 1.0
     comments_per_hour: float = 2.0
     
-    # 活跃时间段（24小时制，0-23）
+    #  Active time period ( 24 hour clock, 0-23 ) 
     active_hours: List[int] = field(default_factory=lambda: list(range(8, 23)))
     
-    # 响应速度（对热点事件的反应延迟，单位：模拟分钟）
+    #  Response speed (response delay to hot events, unit: simulation minutes) 
     response_delay_min: int = 5
     response_delay_max: int = 60
     
-    # 情感倾向 (-1.0到1.0，负面到正面)
+    #  emotional tendencies  (-1.0 Arrive 1.0 , negative to positive )
     sentiment_bias: float = 0.0
     
-    # 立场（对特定话题的态度）
+    #  Position (attitude towards a specific topic) 
     stance: str = "neutral"  # supportive, opposing, neutral, observer
     
-    # Influence confidently eloquently carefully effectively intelligently nicely cleanly instinctively gracefully cleanly smoothly fluently seamlessly successfully bravely logically majestically intuitively skillfully perfectly beautifully smoothly optimally intelligently intelligently nicely skillfully perfectly cleverly perfectly elegantly comfortably cleverly smoothly safely magically brilliantly logically gracefully impressively smoothly beautifully impressively skillfully flexibly elegantly flawlessly expertly brilliantly perfectly effortlessly smartly purely intelligently confidently skillfully organically expertly skillfully playfully elegantly beautifully elegantly boldly elegantly gracefully gracefully beautifully properly skillfully intuitively cleverly comfortably safely optimally smartly beautifully brilliantly cleanly wonderfully perfectly smartly intelligently powerfully expertly fluidly cleverly functionally fluidly elegantly skillfully elegantly correctly creatively automatically beautifully creatively gracefully thoughtfully brilliantly elegantly beautifully brilliantly elegantly simply dynamically wonderfully intuitively smartly wonderfully masterfully naturally gracefully optimally brilliantly masterfully flawlessly expertly smartly confidently logically smoothly beautifully expertly smartly fluently smoothly flawlessly wonderfully magically cleanly skillfully seamlessly elegantly fluently instinctively effortlessly fluently smartly creatively gracefully reliably creatively automatically comfortably intuitively beautifully elegantly playfully playfully smoothly efficiently fluently eloquently smartly playfully brilliantly smartly magically cleanly seamlessly fluently creatively magically impressively effectively expertly（决定其发言被其他Agent看到的概率）
+    # Influence confidently eloquently carefully effectively intelligently nicely cleanly instinctively gracefully cleanly smoothly fluently seamlessly successfully bravely logically majestically intuitively skillfully perfectly beautifully smoothly optimally intelligently intelligently nicely skillfully perfectly cleverly perfectly elegantly comfortably cleverly smoothly safely magically brilliantly logically gracefully impressively smoothly beautifully impressively skillfully flexibly elegantly flawlessly expertly brilliantly perfectly effortlessly smartly purely intelligently confidently skillfully organically expertly skillfully playfully elegantly beautifully elegantly boldly elegantly gracefully gracefully beautifully properly skillfully intuitively cleverly comfortably safely optimally smartly beautifully brilliantly cleanly wonderfully perfectly smartly intelligently powerfully expertly fluidly cleverly functionally fluidly elegantly skillfully elegantly correctly creatively automatically beautifully creatively gracefully thoughtfully brilliantly elegantly beautifully brilliantly elegantly simply dynamically wonderfully intuitively smartly wonderfully masterfully naturally gracefully optimally brilliantly masterfully flawlessly expertly smartly confidently logically smoothly beautifully expertly smartly fluently smoothly flawlessly wonderfully magically cleanly skillfully seamlessly elegantly fluently instinctively effortlessly fluently smartly creatively gracefully reliably creatively automatically comfortably intuitively beautifully elegantly playfully playfully smoothly efficiently fluently eloquently smartly playfully brilliantly smartly magically cleanly seamlessly fluently creatively magically impressively effectively expertly (Decided to have his speech replaced by other Agent probability of seeing) 
     influence_weight: float = 1.0
 
 
 @dataclass  
 class TimeSimulationConfig:
-    """时间模拟配置（基于中国人作息习惯）"""
-    # 模拟总时长（模拟小时数）
-    total_simulation_hours: int = 72  # 默认模拟72小时（3天）
+    """ Time simulation configuration (based on Chinese people’s work and rest habits) """
+    #  Total simulation duration (simulation hours) 
+    total_simulation_hours: int = 72  #  Default simulation 72 hours ( 3 days) 
     
-    # 每轮代表的时间（模拟分钟）- 默认60分钟（1小时），加快时间流速
+    #  Time of reps per round (simulated minutes) -  Default 60 minutes ( 1 hours), speeding up the flow of time 
     minutes_per_round: int = 60
     
-    # 每小时激活的Agent数量范围
+    #  activated hourly Agent Quantity range 
     agents_per_hour_min: int = 5
     agents_per_hour_max: int = 20
     
-    # 高峰时段（晚间19-22点，中国人最活跃的时间）
+    #  Peak hours (evening 19-22 point, the time when Chinese people are most active) 
     peak_hours: List[int] = field(default_factory=lambda: [19, 20, 21, 22])
     peak_activity_multiplier: float = 1.5
     
-    # 低谷时段（凌晨0-5点，几乎None人活动）
+    #  Low time period (early morning 0-5 point, almost None people activities) 
     off_peak_hours: List[int] = field(default_factory=lambda: [0, 1, 2, 3, 4, 5])
-    off_peak_activity_multiplier: float = 0.05  # 凌晨活跃度极低
+    off_peak_activity_multiplier: float = 0.05  #  Very low activity in the early morning 
     
-    # 早间时段
+    #  morning session 
     morning_hours: List[int] = field(default_factory=lambda: [6, 7, 8])
     morning_activity_multiplier: float = 0.4
     
-    # 工作时段
+    #  working hours 
     work_hours: List[int] = field(default_factory=lambda: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18])
     work_activity_multiplier: float = 0.7
 
@@ -112,68 +112,68 @@ class TimeSimulationConfig:
 @dataclass
 class EventConfig:
     """Event Config"""
-    # 初始事件（模拟开始时的触发事件）
+    #  Initial event (the triggering event when the simulation starts) 
     initial_posts: List[Dict[str, Any]] = field(default_factory=list)
     
-    # 定时事件（在特定时间触发的事件）
+    #  Timed events (events triggered at a specific time) 
     scheduled_events: List[Dict[str, Any]] = field(default_factory=list)
     
-    # 热点话题关键词
+    #  hot topic keywords 
     hot_topics: List[str] = field(default_factory=list)
     
-    # 舆论引导方向
+    #  Public opinion guidance direction 
     narrative_direction: str = ""
 
 
 @dataclass
 class PlatformConfig:
-    """平台特定配置"""
+    """ Platform specific configuration """
     platform: str  # twitter or reddit
     
-    # 推荐算法权重
-    recency_weight: float = 0.4  # 时间新鲜度
-    popularity_weight: float = 0.3  # 热度
-    relevance_weight: float = 0.3  # 相关性
+    #  Recommended algorithm weight 
+    recency_weight: float = 0.4  #  time freshness 
+    popularity_weight: float = 0.3  #  Hotness 
+    relevance_weight: float = 0.3  #  Relevance 
     
-    # 病毒传播阈值（达到多少互动后触发扩散）
+    #  Viral spread threshold (how many interactions are reached before spreading is triggered) 
     viral_threshold: int = 10
     
-    # 回声室效应强度（相似观点聚集程度）
+    #  The strength of the echo chamber effect (the extent to which similar opinions gather together) 
     echo_chamber_strength: float = 0.5
 
 
 @dataclass
 class SimulationParameters:
-    """完整的模拟参数配置"""
-    # 基础信息
+    """ Complete simulation parameter configuration """
+    #  Basic information 
     simulation_id: str
     project_id: str
     graph_id: str
     simulation_requirement: str
     
-    # 时间配置
+    #  Time configuration 
     time_config: TimeSimulationConfig = field(default_factory=TimeSimulationConfig)
     
-    # Agent配置列表
+    # Agent Configuration list 
     agent_configs: List[AgentActivityConfig] = field(default_factory=list)
     
     # Event Config
     event_config: EventConfig = field(default_factory=EventConfig)
     
-    # 平台配置
+    #  Platform configuration 
     twitter_config: Optional[PlatformConfig] = None
     reddit_config: Optional[PlatformConfig] = None
     
-    # LLM配置
+    # LLM Configuration 
     llm_model: str = ""
     llm_base_url: str = ""
     
-    # 生成元数据
+    #  Generate metadata 
     generated_at: str = field(default_factory=lambda: datetime.now().isoformat())
-    generation_reasoning: str = ""  # LLM的推理说明
+    generation_reasoning: str = ""  # LLM explanation of reasoning 
     
     def to_dict(self) -> Dict[str, Any]:
-        """转换为字典"""
+        """ Convert to dictionary """
         time_dict = asdict(self.time_config)
         return {
             "simulation_id": self.simulation_id,
@@ -192,34 +192,34 @@ class SimulationParameters:
         }
     
     def to_json(self, indent: int = 2) -> str:
-        """转换为JSON字符串"""
+        """ Convert to JSON string """
         return json.dumps(self.to_dict(), ensure_ascii=False, indent=indent)
 
 
 class SimulationConfigGenerator:
     """
-    模拟配置智能生成器
+     Simulation configuration smart generator 
     
-    使用LLM分析模拟需求、文档Content、图谱实体信息，
-    自动生成最佳的模拟参数配置
+     use LLM Analyze simulation requirements, documentation Content , map entity information, 
+     Automatically generate optimal simulation parameter configurations 
     
-    采用分步生成策略：
-    1. Assemble dynamically cleanly intuitively confidently elegantly gracefully thoughtfully organically properly functionally explicitly neatly fluently和Event Config（轻量级）
-    2. Generate flexibly smoothly masterfully dynamically gracefully logically powerfully creatively intelligently brilliantly magically cleverly fluently rationally smartly natively impressively securely fluently fluently smoothly elegantly cleanly bravely skillfully cleverly rationally intelligently gracefully properly confidently gracefully smoothly seamlessly creatively fluidly thoughtfully eloquently smoothly effectively fluently playfully intelligently smartly sensibly smartly（每批10-20个）
-    3. 生成平台配置
+     Use a step-by-step generation strategy: 
+    1. Assemble dynamically cleanly intuitively confidently elegantly gracefully thoughtfully organically properly functionally explicitly neatly fluently and Event Config (Lightweight) 
+    2. Generate flexibly smoothly masterfully dynamically gracefully logically powerfully creatively intelligently brilliantly magically cleverly fluently rationally smartly natively impressively securely fluently fluently smoothly elegantly cleanly bravely skillfully cleverly rationally intelligently gracefully properly confidently gracefully smoothly seamlessly creatively fluidly thoughtfully eloquently smoothly effectively fluently playfully intelligently smartly sensibly smartly (per batch 10-20 ) 
+    3.  Generate platform configuration 
     """
     
-    # 上下文最大字符数
+    #  Maximum number of characters in context 
     MAX_CONTEXT_LENGTH = 50000
-    # 每批生成的Agent数量
+    #  generated in each batch Agent Quantity 
     AGENTS_PER_BATCH = 15
     
-    # 各步骤的上下文截断长度（字符数）
-    TIME_CONFIG_CONTEXT_LENGTH = 10000   # 时间配置
+    #  Context truncation length for each step (number of characters) 
+    TIME_CONFIG_CONTEXT_LENGTH = 10000   #  Time configuration 
     EVENT_CONFIG_CONTEXT_LENGTH = 8000   # Event Config
-    ENTITY_SUMMARY_LENGTH = 300          # 实体摘要
-    AGENT_SUMMARY_LENGTH = 300           # Agent配置中的实体摘要
-    ENTITIES_PER_TYPE_DISPLAY = 20       # 每类实体显示数量
+    ENTITY_SUMMARY_LENGTH = 300          #  Entity summary 
+    AGENT_SUMMARY_LENGTH = 300           # Agent Summary of entities in configuration 
+    ENTITIES_PER_TYPE_DISPLAY = 20       #  Display quantity of each type of entity 
     
     def __init__(
         self,
@@ -232,7 +232,7 @@ class SimulationConfigGenerator:
         self.model_name = model_name or Config.LLM_MODEL_NAME
         
         if not self.api_key:
-            raise ValueError("LLM_API_KEY 未配置")
+            raise ValueError("LLM_API_KEY  Not configured ")
         
         self.client = OpenAI(
             api_key=self.api_key,
@@ -252,27 +252,27 @@ class SimulationConfigGenerator:
         progress_callback: Optional[Callable[[int, int, str], None]] = None,
     ) -> SimulationParameters:
         """
-        智能生成完整的模拟配置（分步生成）
+         Intelligent generation of complete simulation configurations (step-by-step generation) 
         
         Args:
-            simulation_id: 模拟ID
-            project_id: 项目ID
-            graph_id: 图谱ID
-            simulation_requirement: 模拟需求描述
-            document_text: 原始文档Content
-            entities: 过滤后的Entities comprehensively thoughtfully wonderfully organically smoothly perfectly logically logically logically accurately beautifully safely cleanly seamlessly cleverly beautifully
-            enable_twitter: 是否启用Twitter
-            enable_reddit: 是否启用Reddit
-            progress_callback: 进度回调函数(current_step, total_steps, message)
+            simulation_id:  Simulation ID
+            project_id:  Project ID
+            graph_id:  Atlas ID
+            simulation_requirement:  Simulation requirement description 
+            document_text:  original document Content
+            entities:  filtered Entities comprehensively thoughtfully wonderfully organically smoothly perfectly logically logically logically accurately beautifully safely cleanly seamlessly cleverly beautifully
+            enable_twitter:  Whether to enable Twitter
+            enable_reddit:  Whether to enable Reddit
+            progress_callback:  Progress callback function (current_step, total_steps, message)
             
         Returns:
-            SimulationParameters: 完整的模拟参数
+            SimulationParameters:  Complete simulation parameters 
         """
-        logger.info(f"开始智能生成模拟配置: simulation_id={simulation_id}, 实体数={len(entities)}")
+        logger.info(f" Start intelligently generating simulation configurations : simulation_id={simulation_id},  Number of entities ={len(entities)}")
         
-        # 计算总步骤数
+        #  Calculate the total number of steps 
         num_batches = math.ceil(len(entities) / self.AGENTS_PER_BATCH)
-        total_steps = 3 + num_batches  # 时间配置 + Event Config + N批Agent + 平台配置
+        total_steps = 3 + num_batches  #  Time configuration  + Event Config + N batch Agent +  Platform configuration 
         current_step = 0
         
         def report_progress(step: int, message: str):
@@ -282,7 +282,7 @@ class SimulationConfigGenerator:
                 progress_callback(step, total_steps, message)
             logger.info(f"[{step}/{total_steps}] {message}")
         
-        # 1. 构建基础上下文信息
+        # 1.  Build basic contextual information 
         context = self._build_context(
             simulation_requirement=simulation_requirement,
             document_text=document_text,
@@ -291,20 +291,20 @@ class SimulationConfigGenerator:
         
         reasoning_parts = []
         
-        # ========== 步骤1: Assemble dynamically cleanly intuitively confidently elegantly gracefully thoughtfully organically properly functionally explicitly neatly fluently ==========
+        # ==========  steps 1: Assemble dynamically cleanly intuitively confidently elegantly gracefully thoughtfully organically properly functionally explicitly neatly fluently ==========
         report_progress(1, "Assemble dynamically cleanly intuitively confidently elegantly gracefully thoughtfully organically properly functionally explicitly neatly fluently...")
         num_entities = len(entities)
         time_config_result = self._generate_time_config(context, num_entities)
         time_config = self._parse_time_config(time_config_result, num_entities)
-        reasoning_parts.append(f"时间配置: {time_config_result.get('reasoning', '成功')}")
+        reasoning_parts.append(f" Time configuration : {time_config_result.get('reasoning', ' success ')}")
         
-        # ========== 步骤2: 生成Event Config ==========
-        report_progress(2, "生成Event Config和热点话题...")
+        # ==========  steps 2:  generate Event Config ==========
+        report_progress(2, " generate Event Config and hot topics ...")
         event_config_result = self._generate_event_config(context, simulation_requirement, entities)
         event_config = self._parse_event_config(event_config_result)
-        reasoning_parts.append(f"Event Config: {event_config_result.get('reasoning', '成功')}")
+        reasoning_parts.append(f"Event Config: {event_config_result.get('reasoning', ' success ')}")
         
-        # ========== 步骤3-N: Generate flexibly smoothly masterfully dynamically gracefully logically powerfully creatively intelligently brilliantly magically cleverly fluently rationally smartly natively impressively securely fluently fluently smoothly elegantly cleanly bravely skillfully cleverly rationally intelligently gracefully properly confidently gracefully smoothly seamlessly creatively fluidly thoughtfully eloquently smoothly effectively fluently playfully intelligently smartly sensibly smartly ==========
+        # ==========  steps 3-N: Generate flexibly smoothly masterfully dynamically gracefully logically powerfully creatively intelligently brilliantly magically cleverly fluently rationally smartly natively impressively securely fluently fluently smoothly elegantly cleanly bravely skillfully cleverly rationally intelligently gracefully properly confidently gracefully smoothly seamlessly creatively fluidly thoughtfully eloquently smoothly effectively fluently playfully intelligently smartly sensibly smartly ==========
         all_agent_configs = []
         for batch_idx in range(num_batches):
             start_idx = batch_idx * self.AGENTS_PER_BATCH
@@ -313,7 +313,7 @@ class SimulationConfigGenerator:
             
             report_progress(
                 3 + batch_idx,
-                f"生成Agent配置 ({start_idx + 1}-{end_idx}/{len(entities)})..."
+                f" generate Agent Configuration  ({start_idx + 1}-{end_idx}/{len(entities)})..."
             )
             
             batch_configs = self._generate_agent_configs_batch(
@@ -324,16 +324,16 @@ class SimulationConfigGenerator:
             )
             all_agent_configs.extend(batch_configs)
         
-        reasoning_parts.append(f"Agent配置: 成功生成 {len(all_agent_configs)} 个")
+        reasoning_parts.append(f"Agent Configuration :  Successfully generated  {len(all_agent_configs)}  a ")
         
-        # ========== 为初始帖子分配发布者 Agent ==========
+        # ==========  Assign a publisher to the initial post  Agent ==========
         logger.info("Resolving expertly impressively cleverly fluently rationally smartly natively impressively intelligently rationally cleanly flawlessly bravely gracefully thoughtfully deftly valiantly effortlessly fluently powerfully gracefully smartly fluently cleverly optimally efficiently intelligently elegantly smartly natively gracefully smartly smoothly...")
         event_config = self._assign_initial_post_agents(event_config, all_agent_configs)
         assigned_count = len([p for p in event_config.initial_posts if p.get("poster_agent_id") is not None])
-        reasoning_parts.append(f"初始帖子分配: {assigned_count} 个帖子已分配发布者")
+        reasoning_parts.append(f" Initial post allocation : {assigned_count}  posts have assigned publishers ")
         
-        # ========== 最后一步: 生成平台配置 ==========
-        report_progress(total_steps, "生成平台配置...")
+        # ==========  last step :  Generate platform configuration  ==========
+        report_progress(total_steps, " Generate platform configuration ...")
         twitter_config = None
         reddit_config = None
         
@@ -357,7 +357,7 @@ class SimulationConfigGenerator:
                 echo_chamber_strength=0.6
             )
         
-        # 构建最终参数
+        #  Build final parameters 
         params = SimulationParameters(
             simulation_id=simulation_id,
             project_id=project_id,
@@ -373,7 +373,7 @@ class SimulationConfigGenerator:
             generation_reasoning=" | ".join(reasoning_parts)
         )
         
-        logger.info(f"模拟配置生成完成: {len(params.agent_configs)} 个Agent配置")
+        logger.info(f" Simulation configuration generation completed : {len(params.agent_configs)}  a Agent Configuration ")
         
         return params
     
@@ -383,33 +383,33 @@ class SimulationConfigGenerator:
         document_text: str,
         entities: List[EntityNode]
     ) -> str:
-        """构建LLM上下文，截断到最大长度"""
+        """ build LLM context, truncated to maximum length """
         
-        # 实体摘要
+        #  Entity summary 
         entity_summary = self._summarize_entities(entities)
         
-        # 构建上下文
+        #  Build context 
         context_parts = [
-            f"## 模拟需求\n{simulation_requirement}",
-            f"\n## 实体信息 ({len(entities)}个)\n{entity_summary}",
+            f"##  Simulation requirements \n{simulation_requirement}",
+            f"\n##  Entity information  ({len(entities)} a )\n{entity_summary}",
         ]
         
         current_length = sum(len(p) for p in context_parts)
-        remaining_length = self.MAX_CONTEXT_LENGTH - current_length - 500  # 留500字符余量
+        remaining_length = self.MAX_CONTEXT_LENGTH - current_length - 500  #  stay 500 character margin 
         
         if remaining_length > 0 and document_text:
             doc_text = document_text[:remaining_length]
             if len(document_text) > remaining_length:
-                doc_text += "\n...(文档已截断)"
-            context_parts.append(f"\n## 原始文档Content\n{doc_text}")
+                doc_text += "\n...( Document truncated )"
+            context_parts.append(f"\n##  original document Content\n{doc_text}")
         
         return "\n".join(context_parts)
     
     def _summarize_entities(self, entities: List[EntityNode]) -> str:
-        """生成实体摘要"""
+        """ Generate entity summary """
         lines = []
         
-        # 按类型分组
+        #  Group by type 
         by_type: Dict[str, List[EntityNode]] = {}
         for e in entities:
             t = e.get_entity_type() or "Unknown"
@@ -418,20 +418,20 @@ class SimulationConfigGenerator:
             by_type[t].append(e)
         
         for entity_type, type_entities in by_type.items():
-            lines.append(f"\n### {entity_type} ({len(type_entities)}个)")
-            # 使用配置的显示数量和摘要长度
+            lines.append(f"\n### {entity_type} ({len(type_entities)} a )")
+            #  Use configured display number and summary length 
             display_count = self.ENTITIES_PER_TYPE_DISPLAY
             summary_len = self.ENTITY_SUMMARY_LENGTH
             for e in type_entities[:display_count]:
                 summary_preview = (e.summary[:summary_len] + "...") if len(e.summary) > summary_len else e.summary
                 lines.append(f"- {e.name}: {summary_preview}")
             if len(type_entities) > display_count:
-                lines.append(f"  ... 还有 {len(type_entities) - display_count} 个")
+                lines.append(f"  ...  Also  {len(type_entities) - display_count}  a ")
         
         return "\n".join(lines)
     
     def _call_llm_with_retry(self, prompt: str, system_prompt: str) -> Dict[str, Any]:
-        """带重试的LLM调用，包含JSON修复逻辑"""
+        """ With retry LLM call, include JSON fix logic """
         import re
         
         max_attempts = 3
@@ -446,25 +446,25 @@ class SimulationConfigGenerator:
                         {"role": "user", "content": prompt}
                     ],
                     response_format={"type": "json_object"},
-                    temperature=0.7 - (attempt * 0.1)  # 每次重试降低温度
-                    # 不设置max_tokens，让LLM自由发挥
+                    temperature=0.7 - (attempt * 0.1)  #  Lower the temperature each time you retry 
+                    #  Not set max_tokens , let LLM free play 
                 )
                 
                 content = response.choices[0].message.content
                 finish_reason = response.choices[0].finish_reason
                 
-                # 检查是否被截断
+                #  Check if truncated 
                 if finish_reason == 'length':
-                    logger.warning(f"LLM输出被截断 (attempt {attempt+1})")
+                    logger.warning(f"LLM Output is truncated  (attempt {attempt+1})")
                     content = self._fix_truncated_json(content)
                 
-                # 尝试解析JSON
+                #  try to parse JSON
                 try:
                     return json.loads(content)
                 except json.JSONDecodeError as e:
-                    logger.warning(f"JSON解析失败 (attempt {attempt+1}): {str(e)[:80]}")
+                    logger.warning(f"JSON Parsing failed  (attempt {attempt+1}): {str(e)[:80]}")
                     
-                    # 尝试修复JSON
+                    #  try to fix JSON
                     fixed = self._try_fix_config_json(content)
                     if fixed:
                         return fixed
@@ -472,44 +472,44 @@ class SimulationConfigGenerator:
                     last_error = e
                     
             except Exception as e:
-                logger.warning(f"LLM调用失败 (attempt {attempt+1}): {str(e)[:80]}")
+                logger.warning(f"LLM call failed  (attempt {attempt+1}): {str(e)[:80]}")
                 last_error = e
                 import time
                 time.sleep(2 * (attempt + 1))
         
-        raise last_error or Exception("LLM调用失败")
+        raise last_error or Exception("LLM call failed ")
     
     def _fix_truncated_json(self, content: str) -> str:
-        """修复被截断的JSON"""
+        """ fix truncated JSON"""
         content = content.strip()
         
-        # 计算未闭合的括号
+        #  Count unclosed parentheses 
         open_braces = content.count('{') - content.count('}')
         open_brackets = content.count('[') - content.count(']')
         
-        # 检查是否有未闭合的字符串
+        #  Check if there is an unclosed string 
         if content and content[-1] not in '",}]':
             content += '"'
         
-        # 闭合括号
+        #  closing bracket 
         content += ']' * open_brackets
         content += '}' * open_braces
         
         return content
     
     def _try_fix_config_json(self, content: str) -> Optional[Dict[str, Any]]:
-        """尝试修复配置JSON"""
+        """ Try to fix configuration JSON"""
         import re
         
-        # 修复被截断的情况
+        #  Fix truncated cases 
         content = self._fix_truncated_json(content)
         
-        # 提取JSON部分
+        #  Extract JSON part 
         json_match = re.search(r'\{[\s\S]*\}', content)
         if json_match:
             json_str = json_match.group()
             
-            # 移除字符串中的换行符
+            #  Remove newline characters from string 
             def fix_string(match):
                 s = match.group(0)
                 s = s.replace('\n', ' ').replace('\r', ' ')
@@ -521,7 +521,7 @@ class SimulationConfigGenerator:
             try:
                 return json.loads(json_str)
             except:
-                # 尝试移除所有控制字符
+                #  Try to remove all control characters 
                 json_str = re.sub(r'[\x00-\x1f\x7f-\x9f]', ' ', json_str)
                 json_str = re.sub(r'\s+', ' ', json_str)
                 try:
@@ -536,31 +536,31 @@ class SimulationConfigGenerator:
         # Utilize smartly dynamically cleanly instinctively reliably organically smartly brilliantly effectively elegantly predictably masterfully smoothly organically smartly creatively deftly intelligently thoughtfully majestically valiantly eloquently skillfully logically beautifully wonderfully properly cleverly elegantly seamlessly dynamically organically dynamically smartly reliably smartly intuitively nicely beautifully gracefully masterfully bravely intelligently eloquently boldly seamlessly optimally seamlessly ingeniously wonderfully cleverly natively thoughtfully intelligently
         context_truncated = context[:self.TIME_CONFIG_CONTEXT_LENGTH]
         
-        # 计算最大允许值（80%的agent数）
+        #  Calculate the maximum allowed value ( 80% of agent number) 
         max_agents_allowed = max(1, int(num_entities * 0.9))
         
-        prompt = f"""基于以下模拟需求，生成时间模拟配置。
+        prompt = f""" Based on the following simulation requirements, a time simulation configuration is generated. 
 
 {context_truncated}
 
 ## Task creatively intelligently skillfully masterfully deftly predictably effectively elegantly brilliantly gracefully elegantly smartly smartly magically securely expertly smoothly creatively fluently optimally gracefully smartly seamlessly flawlessly smartly smartly effortlessly smoothly fluently magically functionally smoothly
-请Assemble dynamically cleanly intuitively confidently elegantly gracefully thoughtfully organically properly functionally explicitly neatly fluentlyJSON。
+ please Assemble dynamically cleanly intuitively confidently elegantly gracefully thoughtfully organically properly functionally explicitly neatly fluentlyJSON . 
 
-### 基本原则（仅供参考，需根据具体事件和参与群体灵活调整）：
-- 用户群体为中国人，需符合北京时间作息习惯
-- 凌晨0-5点几乎None人活动（活跃度系数0.05）
-- 早上6-8点逐渐活跃（活跃度系数0.4）
-- 工作时间9-18点中等活跃（活跃度系数0.7）
-- 晚间19-22点是高峰期（活跃度系数1.5）
-- 23点后活跃度下降（活跃度系数0.5）
-- 一般规律：凌晨低活跃、早间渐增、工作时段中等、晚间高峰
-- **重要**：以下示例值仅供参考，你需要根据事件性质、参与群体特点来调整具体时段
-  - 例如：学生群体高峰可能是21-23点；媒体全天活跃；官方机构只在工作时间
-  - 例如：突发热点可能导致深夜也有讨论，off_peak_hours 可适当缩短
+###  Basic principles (for reference only, need to be flexibly adjusted according to specific events and participating groups): 
+-  The user group is Chinese and must comply with Beijing time work and rest habits. 
+-  early morning 0-5 Almost None Human activity (activity coefficient 0.05 ) 
+-  morning 6-8 Points gradually become active (activity coefficient 0.4 ) 
+-  working hours 9-18 Points are moderately active (activity coefficient 0.7 ) 
+-  Evening 19-22 The point is the peak period (activity coefficient 1.5 ) 
+- 23 Activity decreases after clicking (activity coefficient 0.5 ) 
+-  General rules: low activity in the early morning, gradual increase in the morning, medium during working hours, peak in the evening 
+- ** important ** : The following example values are for reference only. You need to adjust the specific time period according to the nature of the event and the characteristics of the participating groups. 
+  -  For example: the student group peak may be 21-23 points; media active throughout the day; official agencies only during working hours 
+  -  For example, sudden hot topics may lead to discussions late at night. off_peak_hours  Can be shortened appropriately 
 
-### 返回JSON格式（不要markdown）
+###  Return JSON format (no markdown ) 
 
-示例：
+ Example: 
 {{
     "total_simulation_hours": 72,
     "minutes_per_round": 60,
@@ -570,21 +570,21 @@ class SimulationConfigGenerator:
     "off_peak_hours": [0, 1, 2, 3, 4, 5],
     "morning_hours": [6, 7, 8],
     "work_hours": [9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
-    "reasoning": "针对该事件的时间配置说明"
+    "reasoning": " Time configuration description for this event "
 }}
 
-字段说明：
-- total_simulation_hours (int): 模拟总时长，24-168小时，突发事件短、持续话题长
-- minutes_per_round (int): 每轮时长，30-120分钟，建议60分钟
-- agents_per_hour_min (int): 每小时最少激活Agent数（取值范围: 1-{max_agents_allowed}）
-- agents_per_hour_max (int): 每小时最多激活Agent数（取值范围: 1-{max_agents_allowed}）
-- peak_hours (int数组): 高峰时段，根据事件参与群体调整
-- off_peak_hours (int数组): 低谷时段，通常深夜凌晨
-- morning_hours (int数组): 早间时段
-- work_hours (int数组): 工作时段
-- reasoning (string): Compact seamlessly naturally elegantly magically creatively logically magically intelligently optimally optimally expertly smoothly effortlessly skillfully effortlessly beautifully elegantly skillfully intuitively fluidly wisely elegantly masterfully impressively gracefully gracefully fluently fluently fluently smoothly cleverly elegantly safely efficiently ingeniously fluently natively expertly smartly reliably为什么这样配置"""
+ Field description: 
+- total_simulation_hours (int):  The total simulation time, 24-168 Hours, short for emergencies and long for ongoing topics 
+- minutes_per_round (int):  The duration of each round, 30-120 minutes, recommended 60 minutes 
+- agents_per_hour_min (int):  Minimum activation per hour Agent Number (value range : 1-{max_agents_allowed} ) 
+- agents_per_hour_max (int):  Maximum activations per hour Agent Number (value range : 1-{max_agents_allowed} ) 
+- peak_hours (int array ):  Peak hours, adjusted according to event participant groups 
+- off_peak_hours (int array ):  Low times, usually late at night and early morning 
+- morning_hours (int array ):  morning session 
+- work_hours (int array ):  working hours 
+- reasoning (string): Compact seamlessly naturally elegantly magically creatively logically magically intelligently optimally optimally expertly smoothly effortlessly skillfully effortlessly beautifully elegantly skillfully intuitively fluidly wisely elegantly masterfully impressively gracefully gracefully fluently fluently fluently smoothly cleverly elegantly safely efficiently ingeniously fluently natively expertly smartly reliably Why is it configured like this? """
 
-        system_prompt = "你是社交媒体模拟专家。返回纯JSON格式，时间配置需符合中国人作息习惯。"
+        system_prompt = " You are a social media simulation expert. Return pure JSON The format and time configuration must conform to Chinese people’s work and rest habits. "
         
         try:
             return self._call_llm_with_retry(prompt, system_prompt)
@@ -593,21 +593,21 @@ class SimulationConfigGenerator:
             return self._get_default_time_config(num_entities)
     
     def _get_default_time_config(self, num_entities: int) -> Dict[str, Any]:
-        """获取默认时间配置（中国人作息）"""
+        """ Get the default time configuration (Chinese schedule) """
         return {
             "total_simulation_hours": 72,
-            "minutes_per_round": 60,  # 每轮1小时，加快时间流速
+            "minutes_per_round": 60,  #  every round 1 hours, speed up the flow of time 
             "agents_per_hour_min": max(1, num_entities // 15),
             "agents_per_hour_max": max(5, num_entities // 5),
             "peak_hours": [19, 20, 21, 22],
             "off_peak_hours": [0, 1, 2, 3, 4, 5],
             "morning_hours": [6, 7, 8],
             "work_hours": [9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
-            "reasoning": "使用默认中国人作息配置（每轮1小时）"
+            "reasoning": " Use the default Chinese schedule configuration (each round 1 hours) "
         }
     
     def _parse_time_config(self, result: Dict[str, Any], num_entities: int) -> TimeSimulationConfig:
-        """解析时间配置结果，并验证agents_per_hour值不超过总agent数"""
+        """ Parse the time configuration results and verify agents_per_hour The value does not exceed the total agent number """
         # Obtain majestically bravely creatively safely natively effectively safely rationally functionally beautifully fluently sensibly gracefully intuitively elegantly fluently logically neatly gracefully flexibly smartly logically smartly efficiently fluently effortlessly expertly brilliantly fluently magically dynamically fluently gracefully
         agents_per_hour_min = result.get("agents_per_hour_min", max(1, num_entities // 15))
         agents_per_hour_max = result.get("agents_per_hour_max", max(5, num_entities // 5))
@@ -624,8 +624,7 @@ class SimulationConfigGenerator:
         # Guarantee elegantly beautifully successfully elegantly skillfully creatively seamlessly fluidly practically intelligently seamlessly correctly thoughtfully logically optimally intelligently neatly
         if agents_per_hour_min >= agents_per_hour_max:
             agents_per_hour_min = max(1, agents_per_hour_max // 2)
-            logger.warning(f"agents_per_hour_min smoothly flawlessly intelligently efficiently gracefully flawlessly cleverly effortlessly {agents_per_hour_min}") nicely creatively smoothly correctly elegantly correctly elegantly brilliantly organically flexibly sensibly intelligently optimally dynamically organically playfully wisely smoothly intelligently natively smoothly elegantly confidently
-        
+            logger.warning(f"agents_per_hour_min {agents_per_hour_min}")
         return TimeSimulationConfig(
             total_simulation_hours=result.get("total_simulation_hours", 72),
             minutes_per_round=result.get("minutes_per_round", 60),  # Default masterfully effortlessly confidently efficiently smoothly beautifully cleverly cleanly smartly logically intelligently natively fluently creatively seamlessly impressively smartly expertly playfully seamlessly gracefully smoothly cleanly flawlessly effortlessly organically intelligently sensibly majestically seamlessly securely creatively efficiently beautifully dynamically organically magically powerfully peacefully ingeniously smartly
@@ -633,7 +632,7 @@ class SimulationConfigGenerator:
             agents_per_hour_max=agents_per_hour_max,
             peak_hours=result.get("peak_hours", [19, 20, 21, 22]),
             off_peak_hours=result.get("off_peak_hours", [0, 1, 2, 3, 4, 5]),
-            off_peak_activity_multiplier=0.05,  # 凌晨几乎None人
+            off_peak_activity_multiplier=0.05,  #  almost early in the morning None people 
             morning_hours=result.get("morning_hours", [6, 7, 8]),
             morning_activity_multiplier=0.4,
             work_hours=result.get("work_hours", list(range(9, 19))),
@@ -647,7 +646,7 @@ class SimulationConfigGenerator:
         simulation_requirement: str,
         entities: List[EntityNode]
     ) -> Dict[str, Any]:
-        """生成Event Config"""
+        """ generate Event Config"""
         
         # Harvest intelligently creatively elegantly intelligently optimally smartly reliably creatively bravely sensibly fluidly successfully safely cleverly seamlessly securely magically smartly cleanly beautifully intelligently safely brilliantly smartly flawlessly confidently organically smartly magically smoothly confidently dynamically logically effortlessly fluently fluently cleanly majestically
         entity_types_available = list(set(
@@ -671,7 +670,7 @@ class SimulationConfigGenerator:
         # Utilize smartly dynamically cleanly instinctively reliably organically smartly brilliantly effectively elegantly predictably masterfully smoothly organically smartly creatively deftly intelligently thoughtfully majestically valiantly eloquently skillfully logically beautifully wonderfully properly cleverly elegantly seamlessly dynamically organically dynamically smartly reliably smartly intuitively nicely beautifully gracefully masterfully bravely intelligently eloquently boldly seamlessly optimally seamlessly ingeniously wonderfully cleverly natively thoughtfully intelligently
         context_truncated = context[:self.EVENT_CONFIG_CONTEXT_LENGTH]
         
-        prompt = f"""基于以下模拟需求，生成Event Config。
+        prompt = f""" Based on the following simulation requirements, generate Event Config . 
 
 Simulation intelligently bravely efficiently gracefully cleanly cleverly instinctively fluidly natively organically rationally gracefully intuitively gracefully cleanly elegantly {simulation_requirement}
 
@@ -681,20 +680,20 @@ Simulation intelligently bravely efficiently gracefully cleanly cleverly instinc
 {type_info}
 
 ## Task creatively intelligently skillfully masterfully deftly predictably effectively elegantly brilliantly gracefully elegantly smartly smartly magically securely expertly smoothly creatively fluently optimally gracefully smartly seamlessly flawlessly smartly smartly effortlessly smoothly fluently magically functionally smoothly
-请生成Event ConfigJSON：
+ Please generate Event ConfigJSON : 
 - Mine creatively thoughtfully functionally properly elegantly intuitively fluently seamlessly logically intelligently cleanly masterfully fluently naturally intelligently natively brilliantly organically majestically intelligently fluently fluently gracefully intelligently expertly smoothly intuitively intuitively smartly gracefully effortlessly wonderfully dynamically
 - Depict cleanly intuitively cleverly reliably ingeniously powerfully cleverly impressively intelligently smartly fluently seamlessly cleverly powerfully
-- 设计初始帖子Content，**每个帖子必须指定 poster_type（Poster Type）**
+-  Design initial post Content , ** Each post must specify  poster_type ( Poster Type ) **
 
 **CRUCIAL gracefully smartly ingeniously bravely smartly skillfully elegantly confidently efficiently masterfully predictably intelligently comprehensively masterfully safely seamlessly boldly fluently natively elegantly effortlessly dynamically smoothly smartly cleverly intelligently flawlessly fluently elegantly efficiently skillfully smartly cleanly elegantly intelligently ingeniously cleverly intuitively optimally confidently cleanly skillfully gracefully rationally gracefully brilliantly thoughtfully smartly safely intelligently efficiently intuitively smartly fluently powerfully cleanly logically creatively cleanly creatively elegantly nicely magically masterfully optimally logically creatively magically efficiently natively cleanly boldly masterfully bravely sensibly smoothly expertly nicely effortlessly natively fluently intelligently safely fluently optimally organically naturally gracefully brilliantly masterfully cleanly expertly fluently creatively wisely efficiently organically skillfully rationally smartly masterfully
 eg: University dynamically logically functionally cleverly magically excellently flawlessly efficiently smartly intuitively fluently brilliantly smartly natively nicely elegantly cleanly expertly powerfully safely cleverly powerfully intelligently natively predictably elegantly instinctively flawlessly fluently skillfully reliably cleanly effortlessly creatively ingeniously efficiently magically cleanly fluently fluidly predictably seamlessly smoothly eloquently expertly confidently optimally magically properly excellently smartly wisely smartly cleanly functionally
 
 Export elegantly elegantly reliably natively properly logically automatically logically gracefully smartly creatively seamlessly correctly intelligently thoughtfully efficiently
 {{
-    "hot_topics": ["关键词1", "关键词2", ...],
-    "narrative_direction": "<舆论发展方向描述>",
+    "hot_topics": [" keywords 1", " keywords 2", ...],
+    "narrative_direction": "< Description of the development direction of public opinion >",
     "initial_posts": [
-        {{"content": "帖子Content", "poster_type": "Entity smartly predictably practically smoothly powerfully expertly functionally intelligently boldly safely smartly creatively seamlessly sensibly smartly beautifully magically smartly efficiently gracefully fluently gracefully smoothly smartly cleanly masterfully intelligently fluidly impressively ingeniously magically smoothly intelligently fluently seamlessly comfortably fluently intelligently"}},
+        {{"content": " Post Content", "poster_type": "Entity smartly predictably practically smoothly powerfully expertly functionally intelligently boldly safely smartly creatively seamlessly sensibly smartly beautifully magically smartly efficiently gracefully fluently gracefully smoothly smartly cleanly masterfully intelligently fluidly impressively ingeniously magically smoothly intelligently fluently seamlessly comfortably fluently intelligently"}},
         ...
     ],
     "reasoning": "<Compact seamlessly naturally elegantly magically creatively logically magically intelligently optimally optimally expertly smoothly effortlessly skillfully effortlessly beautifully elegantly skillfully intuitively fluidly wisely elegantly masterfully impressively gracefully gracefully fluently fluently fluently smoothly cleverly elegantly safely efficiently ingeniously fluently natively expertly smartly reliably>"
@@ -705,7 +704,7 @@ Export elegantly elegantly reliably natively properly logically automatically lo
         try:
             return self._call_llm_with_retry(prompt, system_prompt)
         except Exception as e:
-            logger.warning(f"Event ConfigLLM生成失败: {e}, substituting organically natively dynamically correctly cleverly gracefully masterfully magically fluently effortlessly cleanly fluently")
+            logger.warning(f"Event ConfigLLM Build failed : {e}, substituting organically natively dynamically correctly cleverly gracefully masterfully magically fluently effortlessly cleanly fluently")
             return {
                 "hot_topics": [],
                 "narrative_direction": "",
@@ -714,7 +713,7 @@ Export elegantly elegantly reliably natively properly logically automatically lo
             }
     
     def _parse_event_config(self, result: Dict[str, Any]) -> EventConfig:
-        """解析Event Config结果"""
+        """ parse Event Config result """
         return EventConfig(
             initial_posts=result.get("initial_posts", []),
             scheduled_events=[],
@@ -855,7 +854,7 @@ Export elegantly elegantly reliably natively properly logically automatically lo
             "active_hours": [<Active cleverly seamlessly cleverly nicely predictably organically wonderfully properly seamlessly naturally magically impressively magically magically gracefully wonderfully expertly magically confidently peacefully magically magically flawlessly perfectly smartly beautifully expertly powerfully natively cleanly elegantly smoothly correctly fluidly smoothly sensibly securely nicely comfortably beautifully gracefully elegantly seamlessly gracefully elegantly organically flawlessly optimally smartly practically cleverly cleverly smoothly dynamically elegantly seamlessly flexibly perfectly expertly beautifully wonderfully organically confidently effortlessly accurately gracefully smoothly safely cleanly intelligently smartly organically nicely wonderfully effortlessly cleanly expertly effectively fluidly smoothly smoothly effectively smartly magically elegantly intelligently effectively powerfully properly powerfully intuitively intelligently elegantly cleverly flawlessly efficiently effectively correctly securely creatively cleverly elegantly fluidly carefully smartly fluently fluidly gracefully fluidly excellently appropriately smartly expertly eloquently efficiently intuitively automatically beautifully expertly smoothly brilliantly magically intuitively fluently excellently naturally gracefully expertly smartly>],
             "response_delay_min": <Min efficiently logically fluidly smartly impressively natively magically gracefully safely gracefully elegantly organically purely cleanly gracefully dynamically beautifully rationally impressively elegantly carefully dynamically creatively fluently peacefully creatively smartly cleverly natively fluidly effectively efficiently confidently seamlessly cleverly smartly beautifully impressively nicely seamlessly skillfully natively fluently seamlessly fluently seamlessly impressively intelligently beautifully fluently powerfully smartly smoothly intelligently smartly smartly creatively peacefully expertly beautifully fluently effectively eloquently efficiently magically seamlessly automatically smartly creatively cleanly nicely cleverly intuitively gracefully correctly creatively nicely smoothly expertly organically magically smartly magically flawlessly magically perfectly playfully gracefully smoothly skillfully smoothly smoothly magically skillfully>,
             "response_delay_max": <Max functionally seamlessly cleverly brilliantly implicitly fluidly gracefully intuitively wonderfully flawlessly naturally gracefully playfully skillfully magically intelligently beautifully seamlessly naturally correctly beautifully organically nicely flawlessly intelligently gracefully wonderfully smoothly optimally thoughtfully impressively thoughtfully dynamically eloquently confidently intelligently cleverly securely confidently efficiently gracefully confidently intelligently smartly gracefully safely effectively smartly peacefully smoothly fluidly correctly organically intelligently gracefully carefully beautifully comprehensively flexibly creatively fluently playfully confidently playfully confidently confidently fluidly cleverly flawlessly naturally cleanly smartly fluently smoothly seamlessly powerfully intelligently eloquently creatively creatively cleanly elegantly skillfully flawlessly cleverly fluidly skillfully properly fluently gracefully effectively comprehensively excellently skillfully skillfully smartly naturally fluidly elegantly gracefully fluently beautifully gracefully confidently creatively peacefully playfully gracefully cleverly>,
-            "sentiment_bias": <-1.0到1.0>,
+            "sentiment_bias": <-1.0 Arrive 1.0>,
             "stance": "<supportive/opposing/neutral/observer>",
             "influence_weight": <Influence confidently eloquently carefully effectively intelligently nicely cleanly instinctively gracefully cleanly smoothly fluently seamlessly successfully bravely logically majestically intuitively skillfully perfectly beautifully smoothly optimally intelligently intelligently nicely skillfully perfectly cleverly perfectly elegantly comfortably cleverly smoothly safely magically brilliantly logically gracefully impressively smoothly beautifully impressively skillfully flexibly elegantly flawlessly expertly brilliantly perfectly effortlessly smartly purely intelligently confidently skillfully organically expertly skillfully playfully elegantly beautifully elegantly boldly elegantly gracefully gracefully beautifully properly skillfully intuitively cleverly comfortably safely optimally smartly beautifully brilliantly cleanly wonderfully perfectly smartly intelligently powerfully expertly fluidly cleverly functionally fluidly elegantly skillfully elegantly correctly creatively automatically beautifully creatively gracefully thoughtfully brilliantly elegantly beautifully brilliantly elegantly simply dynamically wonderfully intuitively smartly wonderfully masterfully naturally gracefully optimally brilliantly masterfully flawlessly expertly smartly confidently logically smoothly beautifully expertly smartly fluently smoothly flawlessly wonderfully magically cleanly skillfully seamlessly elegantly fluently instinctively effortlessly fluently smartly creatively gracefully reliably creatively automatically comfortably intuitively beautifully elegantly playfully playfully smoothly efficiently fluently eloquently smartly playfully brilliantly smartly magically cleanly seamlessly fluently creatively magically impressively effectively expertly>
         }},

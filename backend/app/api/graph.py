@@ -219,7 +219,7 @@ def generate_ontology():
         logger.info(f"Text extraction complete, total {len(all_text)} characters")
         
         # Generate ontology
-        logger.info("调用 LLM Generate ontology定义...")
+        logger.info(" call  LLM Generate ontology definition ...")
         generator = OntologyGenerator()
         ontology = generator.generate(
             document_texts=document_texts,
@@ -239,7 +239,7 @@ def generate_ontology():
         project.analysis_summary = ontology.get("analysis_summary", "")
         project.status = ProjectStatus.ONTOLOGY_GENERATED
         ProjectManager.save_project(project)
-        logger.info(f"=== Ontology generation complete === 项目ID: {project.project_id}")
+        logger.info(f"=== Ontology generation complete ===  project ID: {project.project_id}")
         
         return jsonify({
             "success": True,
@@ -272,8 +272,8 @@ def build_graph():
         {
             "project_id": "proj_xxxx",  // Required, from Endpoint 1
             "graph_name": "Graph name",    // Optional
-            "chunk_size": 500,          // Optional，Default 500
-            "chunk_overlap": 50         // Optional，Default 50
+            "chunk_size": 500,          // Optional , Default 500
+            "chunk_overlap": 50         // Optional , Default 50
         }
         
     Returns:
@@ -325,7 +325,7 @@ def build_graph():
         if project.status == ProjectStatus.CREATED:
             return jsonify({
                 "success": False,
-                "error": "项目尚未Generate ontology，请先调用 /ontology/generate"
+                "error": " Project not yet Generate ontology , please call first  /ontology/generate"
             }), 400
         
         if project.status == ProjectStatus.GRAPH_BUILDING and not force:
@@ -394,7 +394,7 @@ def build_graph():
                 # Chunking
                 task_manager.update_task(
                     task_id,
-                    message="文本Chunking中...",
+                    message=" text Chunking middle ...",
                     progress=5
                 )
                 chunks = TextProcessor.split_text(
@@ -419,7 +419,7 @@ def build_graph():
                 # Set ontology
                 task_manager.update_task(
                     task_id,
-                    message="Set ontology定义...",
+                    message="Set ontology definition ...",
                     progress=15
                 )
                 builder.set_ontology(graph_id, ontology)
@@ -512,7 +512,7 @@ def build_graph():
                 )
                 
             except Exception as e:
-                # Update project state为失败
+                # Update project state for failure 
                 build_logger.error(f"[{task_id}] Graph build failed: {str(e)}")
                 build_logger.debug(traceback.format_exc())
                 
@@ -536,7 +536,7 @@ def build_graph():
             "data": {
                 "project_id": project_id,
                 "task_id": task_id,
-                "message": "Graph building task started，请通过 /task/{task_id} 查询进度"
+                "message": "Graph building task started , please pass  /task/{task_id}  Query progress "
             }
         })
         

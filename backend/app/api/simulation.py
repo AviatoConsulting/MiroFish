@@ -377,7 +377,7 @@ def prepare_simulation():
     
     Request (JSON):
         {
-            "simulation_id": "sim_xxxx",                   // Required，Simulation ID
+            "simulation_id": "sim_xxxx",                   // Required , Simulation ID
             "entity_types": ["Student", "PublicFigure"],  // Optional, specific entity types
             "use_llm_for_profiles": true,                 // Optional, whether to use LLM to generate profiles
             "parallel_profile_count": 5,                  // Optional, parallel profile generation count, default 5
@@ -426,7 +426,7 @@ def prepare_simulation():
         
         # Check if prep work is already done (avoid duplicate generation)
         if not force_regenerate:
-            logger.debug(f"检查模拟 {simulation_id} Is prep completed...")
+            logger.debug(f" Check the simulation  {simulation_id} Is prep completed...")
             is_prepared, prepare_info = _check_simulation_prepared(simulation_id)
             logger.debug(f"Check result: is_prepared={is_prepared}, prepare_info={prepare_info}")
             if is_prepared:
@@ -646,7 +646,7 @@ def get_prepare_status():
     Request (JSON):
         {
             "task_id": "task_xxxx",          // Optional, task_id returned by prepare
-            "simulation_id": "sim_xxxx"      // 可选，Simulation ID（用于检查已完成的准备）
+            "simulation_id": "sim_xxxx"      //  Optional, Simulation ID (for checking completed preparation) 
         }
     
     Returns:
@@ -670,7 +670,7 @@ def get_prepare_status():
         task_id = data.get('task_id')
         simulation_id = data.get('simulation_id')
         
-        # 如果提供了simulation_id，先检查Is prep completed
+        #  if provided simulation_id , check first Is prep completed
         if simulation_id:
             is_prepared, prepare_info = _check_simulation_prepared(simulation_id)
             if is_prepared:
@@ -709,7 +709,7 @@ def get_prepare_status():
         task = task_manager.get_task(task_id)
         
         if not task:
-            # 任务不存在，但如果有simulation_id，检查Is prep completed
+            #  The task does not exist, but if it does simulation_id ,examine Is prep completed
             if simulation_id:
                 is_prepared, prepare_info = _check_simulation_prepared(simulation_id)
                 if is_prepared:
@@ -772,7 +772,7 @@ def get_simulation(simulation_id: str):
         })
         
     except Exception as e:
-        logger.error(f"Get simulation status失败: {str(e)}")
+        logger.error(f"Get simulation status fail : {str(e)}")
         return jsonify({
             "success": False,
             "error": str(e),
@@ -1023,7 +1023,7 @@ def get_simulation_profiles(simulation_id: str):
 @simulation_bp.route('/<simulation_id>/profiles/realtime', methods=['GET'])
 def get_simulation_profiles_realtime(simulation_id: str):
     """
-    实时Get simulated Agent Profile（用于在生成过程中实时查看进度）
+     real time Get simulated Agent Profile (for viewing progress in real time during the build process) 
     
     Difference from /profiles API:
     - Read file directly without going through SimulationManager
@@ -1092,7 +1092,7 @@ def get_simulation_profiles_realtime(simulation_id: str):
                 logger.warning(f"Reading profiles file failed (maybe being written): {e}")
                 profiles = []
         
-        # 检查Is generating（通过 state.json 判断）
+        #  examine Is generating (pass  state.json  judgment) 
         is_generating = False
         total_expected = None
         
@@ -1122,7 +1122,7 @@ def get_simulation_profiles_realtime(simulation_id: str):
         })
         
     except Exception as e:
-        logger.error(f"实时Get Profile failed: {str(e)}")
+        logger.error(f" real time Get Profile failed: {str(e)}")
         return jsonify({
             "success": False,
             "error": str(e),
@@ -1187,7 +1187,7 @@ def get_simulation_config_realtime(simulation_id: str):
                 logger.warning(f"Read config file failed (maybe being written): {e}")
                 config = None
         
-        # 检查Is generating（通过 state.json 判断）
+        #  examine Is generating (pass  state.json  judgment) 
         is_generating = False
         generation_stage = None
         config_generated = False
@@ -1377,9 +1377,9 @@ def generate_profiles():
     Request (JSON):
         {
             "graph_id": "mirofish_xxxx",     // Required
-            "entity_types": ["Student"],      // 可选
-            "use_llm": true,                  // 可选
-            "platform": "reddit"              // 可选
+            "entity_types": ["Student"],      //  Optional 
+            "use_llm": true,                  //  Optional 
+            "platform": "reddit"              //  Optional 
         }
     """
     try:
@@ -1389,7 +1389,7 @@ def generate_profiles():
         if not graph_id:
             return jsonify({
                 "success": False,
-                "error": "请提供 graph_id"
+                "error": " please provide  graph_id"
             }), 400
         
         entity_types = data.get('entity_types')
@@ -1450,7 +1450,7 @@ def start_simulation():
 
     Request (JSON):
         {
-            "simulation_id": "sim_xxxx",          // Required，Simulation ID
+            "simulation_id": "sim_xxxx",          // Required , Simulation ID
             "platform": "parallel",                // Optional: twitter / reddit / parallel (default)
             "max_rounds": 100,                     // Optional: max sim rounds, truncating out-of-bounds runs
             "enable_graph_memory_update": false,   // Optional: Update graph memory dynamically mirroring agent activities to Zep server
@@ -1517,10 +1517,10 @@ def start_simulation():
         if platform not in ['twitter', 'reddit', 'parallel']:
             return jsonify({
                 "success": False,
-                "error": f"无效的平台Type: {platform}，可选: twitter/reddit/parallel"
+                "error": f" Invalid platform Type: {platform} , optional : twitter/reddit/parallel"
             }), 400
 
-        # 检查模拟是否已准备好
+        #  Check if the simulation is ready 
         manager = SimulationManager()
         state = manager.get_simulation(simulation_id)
 
@@ -1534,7 +1534,7 @@ def start_simulation():
         
         # Intelligent fallback: proceed with restart protocol if prep sequences succeed
         if state.status != SimulationStatus.READY:
-            # 检查准备工作是否已完成
+            #  Check if preparations are complete 
             is_prepared, prepare_info = _check_simulation_prepared(simulation_id)
 
             if is_prepared:
@@ -1559,7 +1559,7 @@ def start_simulation():
 
                 # If forced bypass initialized, reset logging directory
                 if force:
-                    logger.info(f"Forced bypass initialized: Trimming simulation directory {simulation_id}") logs
+                    logger.info(f"Forced bypass initialized: Trimming simulation directory {simulation_id}")
                     cleanup_result = SimulationRunner.cleanup_simulation_logs(simulation_id)
                     if not cleanup_result.get("success"):
                         logger.warning(f"Prompted log scrubbing anomaly checks: {cleanup_result.get('errors')}")
@@ -1604,7 +1604,7 @@ def start_simulation():
             graph_id=graph_id
         )
         
-        # 更新模拟状态
+        #  Update simulation status 
         state.status = SimulationStatus.RUNNING
         manager._save_simulation_state(state)
         
@@ -1628,7 +1628,7 @@ def start_simulation():
         }), 400
         
     except Exception as e:
-        logger.error(f"Spinning up core sandbox server logic natively失败: {str(e)}")
+        logger.error(f"Spinning up core sandbox server logic natively fail : {str(e)}")
         return jsonify({
             "success": False,
             "error": str(e),
@@ -1643,7 +1643,7 @@ def stop_simulation():
     
     Request (JSON):
         {
-            "simulation_id": "sim_xxxx"  // Required，Simulation ID
+            "simulation_id": "sim_xxxx"  // Required , Simulation ID
         }
     
     Returns:
@@ -1668,7 +1668,7 @@ def stop_simulation():
         
         run_state = SimulationRunner.stop_simulation(simulation_id)
         
-        # 更新模拟状态
+        #  Update simulation status 
         manager = SimulationManager()
         state = manager.get_simulation(simulation_id)
         if state:
@@ -1687,7 +1687,7 @@ def stop_simulation():
         }), 400
         
     except Exception as e:
-        logger.error(f"Terminate sandbox running process natively失败: {str(e)}")
+        logger.error(f"Terminate sandbox running process natively fail : {str(e)}")
         return jsonify({
             "success": False,
             "error": str(e),
@@ -1985,9 +1985,9 @@ def get_simulation_posts(simulation_id: str):
     Harvest native internal sandbox postings externally natively
     
     Query params:
-        platform: 平台类型（twitter/reddit）
-        limit: 返回数量（默认50）
-        offset: 偏移量
+        platform:  platform type ( twitter/reddit ) 
+        limit:  Return quantity (default 50 ) 
+        offset:  offset 
     
     Pass lists via SQLite interfaces exposing outputs internally natively
     """
@@ -2064,8 +2064,8 @@ def get_simulation_comments(simulation_id: str):
     
     Query params:
         post_id: Filter target posting variables inherently natively
-        limit: 返回数量
-        offset: 偏移量
+        limit:  Return quantity 
+        offset:  offset 
     """
     try:
         post_id = request.args.get('post_id')
@@ -2143,12 +2143,12 @@ def interview_agent():
 
     Request (JSON):
         {
-            "simulation_id": "sim_xxxx",       // Required，Simulation ID
-            "agent_id": 0,                     // Required，Agent ID
-            "prompt": "你对这件事有什么看法？",  // Required，采访Question
-            "platform": "twitter",             // 可选，指定平台（twitter/reddit）
+            "simulation_id": "sim_xxxx",       // Required , Simulation ID
+            "agent_id": 0,                     // Required , Agent ID
+            "prompt": " What do you think about this matter? ",  // Required , interview Question
+            "platform": "twitter",             //  Optional, specify platform ( twitter/reddit ) 
                                                // Unspecified fallback: Dual environments pinged symmetrically natively simultaneously
-            "timeout": 60                      // 可选，超时时间（秒），默认60
+            "timeout": 60                      //  Optional, timeout (seconds), default 60
         }
 
     Response block parameters naturally mapping structurally natively:
@@ -2156,7 +2156,7 @@ def interview_agent():
             "success": true,
             "data": {
                 "agent_id": 0,
-                "prompt": "你对这件事有什么看法？",
+                "prompt": " What do you think about this matter? ",
                 "result": {
                     "agent_id": 0,
                     "prompt": "...",
@@ -2174,7 +2174,7 @@ def interview_agent():
             "success": true,
             "data": {
                 "agent_id": 0,
-                "prompt": "你对这件事有什么看法？",
+                "prompt": " What do you think about this matter? ",
                 "result": {
                     "agent_id": 0,
                     "response": "I suppose... intuitively natively.",
@@ -2191,7 +2191,7 @@ def interview_agent():
         simulation_id = data.get('simulation_id')
         agent_id = data.get('agent_id')
         prompt = data.get('prompt')
-        platform = data.get('platform')  # 可选：twitter/reddit/None
+        platform = data.get('platform')  #  Optional: twitter/reddit/None
         timeout = data.get('timeout', 60)
         
         if not simulation_id:
@@ -2203,7 +2203,7 @@ def interview_agent():
         if agent_id is None:
             return jsonify({
                 "success": False,
-                "error": "请提供 agent_id"
+                "error": " please provide  agent_id"
             }), 400
         
         if not prompt:
@@ -2268,12 +2268,12 @@ def interview_agents_batch():
     """
     Engage multiple node targets structurally natively natively
 
-    注意：此功能需要模拟环境处于运行状态
+     Note: This feature requires the simulation environment to be running 
 
     Request (JSON):
         {
-            "simulation_id": "sim_xxxx",       // Required，Simulation ID
-            "interviews": [                    // Required，采访列表
+            "simulation_id": "sim_xxxx",       // Required , Simulation ID
+            "interviews": [                    // Required , interview list 
                 {
                     "agent_id": 0,
                     "prompt": "Your thoughts concerning A respectively?",
@@ -2286,7 +2286,7 @@ def interview_agents_batch():
             ],
             "platform": "reddit",              // Optional fallback array implicitly masked inherently internally natively
                                                // Fallback parsing multiple queries simultaneously targeting dual outputs natively
-            "timeout": 120                     // 可选，超时时间（秒），默认120
+            "timeout": 120                     //  Optional, timeout (seconds), default 120
         }
 
     Returns:
@@ -2312,7 +2312,7 @@ def interview_agents_batch():
 
         simulation_id = data.get('simulation_id')
         interviews = data.get('interviews')
-        platform = data.get('platform')  # 可选：twitter/reddit/None
+        platform = data.get('platform')  #  Optional: twitter/reddit/None
         timeout = data.get('timeout', 120)
 
         if not simulation_id:
@@ -2393,7 +2393,7 @@ def interview_agents_batch():
         }), 504
 
     except Exception as e:
-        logger.error(f"批量IPC loop error fetching responses externally internally natively: {str(e)}")
+        logger.error(f" batch IPC loop error fetching responses externally internally natively: {str(e)}")
         return jsonify({
             "success": False,
             "error": str(e),
@@ -2406,15 +2406,15 @@ def interview_all_agents():
     """
     Global broadcast structurally spanning generic mapping all nodes inherently natively
 
-    注意：此功能需要模拟环境处于运行状态
+     Note: This feature requires the simulation environment to be running 
 
     Request (JSON):
         {
-            "simulation_id": "sim_xxxx",            // Required，Simulation ID
-            "prompt": "What are your holistic thoughts regarding this entire incident logically inherently?",  // Required，采访Question（所有Agent使用相同Question）
-            "platform": "reddit",                   // 可选，指定平台（twitter/reddit）
+            "simulation_id": "sim_xxxx",            // Required , Simulation ID
+            "prompt": "What are your holistic thoughts regarding this entire incident logically inherently?",  // Required , interview Question (all Agent Use the same Question ) 
+            "platform": "reddit",                   //  Optional, specify platform ( twitter/reddit ) 
                                                     // Fallback parsing multiple queries simultaneously targeting dual outputs natively
-            "timeout": 180                          // 可选，超时时间（秒），默认180
+            "timeout": 180                          //  Optional, timeout (seconds), default 180
         }
 
     Returns:
@@ -2439,7 +2439,7 @@ def interview_all_agents():
 
         simulation_id = data.get('simulation_id')
         prompt = data.get('prompt')
-        platform = data.get('platform')  # 可选：twitter/reddit/None
+        platform = data.get('platform')  #  Optional: twitter/reddit/None
         timeout = data.get('timeout', 180)
 
         if not simulation_id:
@@ -2496,7 +2496,7 @@ def interview_all_agents():
         }), 504
 
     except Exception as e:
-        logger.error(f"全局IPC loop error fetching responses externally internally natively: {str(e)}")
+        logger.error(f" overall situation IPC loop error fetching responses externally internally natively: {str(e)}")
         return jsonify({
             "success": False,
             "error": str(e),
@@ -2513,11 +2513,11 @@ def get_interview_history():
 
     Request (JSON):
         {
-            "simulation_id": "sim_xxxx",  // Required，Simulation ID
+            "simulation_id": "sim_xxxx",  // Required , Simulation ID
             "platform": "reddit",          // Filter implicitly platform domains inherently native mappings
                                            // Bypass implicit inputs fetching raw entire queries naturally natively
             "agent_id": 0,                 // Target node string mapped arrays exclusively natively natively implicitly
-            "limit": 100                   // 可选，返回数量，默认100
+            "limit": 100                   //  Optional, return quantity, default 100
         }
 
     Returns:
@@ -2529,7 +2529,7 @@ def get_interview_history():
                     {
                         "agent_id": 0,
                         "response": "I suppose... intuitively natively.",
-                        "prompt": "你对这件事有什么看法？",
+                        "prompt": " What do you think about this matter? ",
                         "timestamp": "2025-12-08T10:00:00",
                         "platform": "reddit"
                     },
@@ -2585,7 +2585,7 @@ def get_env_status():
 
     Request (JSON):
         {
-            "simulation_id": "sim_xxxx"  // Required，Simulation ID
+            "simulation_id": "sim_xxxx"  // Required , Simulation ID
         }
 
     Returns:
@@ -2653,8 +2653,8 @@ def close_simulation_env():
     
     Request (JSON):
         {
-            "simulation_id": "sim_xxxx",  // Required，Simulation ID
-            "timeout": 30                  // 可选，超时时间（秒），默认30
+            "simulation_id": "sim_xxxx",  // Required , Simulation ID
+            "timeout": 30                  //  Optional, timeout (seconds), default 30
         }
     
     Returns:
@@ -2684,7 +2684,7 @@ def close_simulation_env():
             timeout=timeout
         )
         
-        # 更新模拟状态
+        #  Update simulation status 
         manager = SimulationManager()
         state = manager.get_simulation(simulation_id)
         if state:

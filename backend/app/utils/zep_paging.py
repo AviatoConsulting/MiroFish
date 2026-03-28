@@ -43,7 +43,7 @@ def _fetch_page_with_retry(
         except Exception as e:
             last_exception = e
             if attempt < max_retries - 1:
-                # 检测429限速，使用retry-after头部指定的等待时间
+                # Detect 429 speed limit, use the waiting time specified by the retry-after header
                 wait = delay
                 logger.warning(
                     f"Zep {page_description} attempt {attempt + 1} failed: {str(e)[:100]}, retrying in {wait:.1f}s..."

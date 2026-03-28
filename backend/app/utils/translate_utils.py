@@ -5,8 +5,7 @@ import re
 translations = {
     # services/zep_tools.py
     r"Interview topic: ": "Interview topic: ",
-    r"Interview content:
-": "Interview content:\n",
+    r"Interview content:\n": "Interview content:\n",
     r"Please generate interview summary.": "Please generate interview summary.",
     r"Failed to generate interview summary:": "Failed to generate interview summary:",
     r"Fallback: simple concatenation": "Fallback: simple concatenation",

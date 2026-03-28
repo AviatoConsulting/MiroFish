@@ -181,7 +181,7 @@ def generate_report():
                 "report_id": report_id,
                 "task_id": task_id,
                 "status": "generating",
-                "message": "Report generation task started，请通过 /api/report/generate/status 查询进度",
+                "message": "Report generation task started , please pass  /api/report/generate/status  Query progress ",
                 "already_generated": False
             }
         })
@@ -454,7 +454,7 @@ def delete_report(report_id: str):
         })
         
     except Exception as e:
-        logger.error(f"Delete report失败: {str(e)}")
+        logger.error(f"Delete report fail : {str(e)}")
         return jsonify({
             "success": False,
             "error": str(e),
@@ -474,7 +474,7 @@ def chat_with_report_agent():
     Request (JSON):
         {
             "simulation_id": "sim_xxxx",        // Required, simulation ID
-            "message": "请解释一下舆情走向",    // Required, user message
+            "message": " Please explain the trend of public opinion ",    // Required, user message
             "chat_history": [                   // Optional, chat history
                 {"role": "user", "content": "..."},
                 {"role": "assistant", "content": "..."}

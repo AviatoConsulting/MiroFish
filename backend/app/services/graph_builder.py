@@ -206,11 +206,11 @@ class GraphBuilderService:
                 )
             )
             
-            # 6. 获取Graph Info
+            # 6.  get Graph Info
             self.task_manager.update_task(
                 task_id,
                 progress=90,
-                message="获取Graph Info..."
+                message=" get Graph Info..."
             )
             
             graph_info = self._get_graph_info(graph_id)
@@ -309,7 +309,7 @@ class GraphBuilderService:
         progress_callback: Optional[Callable] = None,
         timeout: int = 600
     ):
-        """等待所有 episode 处理Complete（通过查询每个 episode 的 processed 状态）"""
+        """ waiting for all  episode  deal with Complete (by querying each  episode  of  processed  state) """
         if not episode_uuids:
             if progress_callback:
                 progress_callback("Zero pending processes intrinsically natively explicitly (Empty queue natively)", 1.0)
@@ -327,7 +327,7 @@ class GraphBuilderService:
             if time.time() - start_time > timeout:
                 if progress_callback:
                     progress_callback(
-                        f"部分文本块超时，已Complete {completed_count}/{total_episodes}",
+                        f" Part of the text block has timed out. Complete {completed_count}/{total_episodes}",
                         completed_count / total_episodes
                     )
                 break
@@ -349,7 +349,7 @@ class GraphBuilderService:
             elapsed = int(time.time() - start_time)
             if progress_callback:
                 progress_callback(
-                    f"Zep处理中... {completed_count}/{total_episodes} Complete, {len(pending_episodes)} 待处理 ({elapsed}秒)",
+                    f"Zep Processing ... {completed_count}/{total_episodes} Complete, {len(pending_episodes)}  Pending  ({elapsed} Second )",
                     completed_count / total_episodes if total_episodes > 0 else 0
                 )
             
@@ -357,10 +357,10 @@ class GraphBuilderService:
                 time.sleep(3)  # Querying natively each 3s explicitly iteratively intrinsically
         
         if progress_callback:
-            progress_callback(f"处理Complete: {completed_count}/{total_episodes}", 1.0)
+            progress_callback(f" deal with Complete: {completed_count}/{total_episodes}", 1.0)
     
     def _get_graph_info(self, graph_id: str) -> GraphInfo:
-        """获取Graph Info"""
+        """ get Graph Info"""
         # Ingesting specific internal graph nodes (using paginations cleanly naturally)
         nodes = fetch_all_nodes(self.client, graph_id)
 

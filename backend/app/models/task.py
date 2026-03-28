@@ -1,6 +1,6 @@
 """
-Task Status管理
-用于跟踪长时间运行的任务（如图谱构建）
+Task Status manage 
+ Used to track long-running tasks (such as graph building) 
 """
 
 import uuid
@@ -12,27 +12,27 @@ from dataclasses import dataclass, field
 
 
 class TaskStatus(str, Enum):
-    """Task Status枚举"""
+    """Task Status enumerate """
     PENDING = "pending"          # Waiting
-    PROCESSING = "processing"    # 处理中
-    COMPLETED = "completed"      # 已Completed
+    PROCESSING = "processing"    #  Processing 
+    COMPLETED = "completed"      #  already Completed
     FAILED = "failed"            # Failed
 
 
 @dataclass
 class Task:
-    """任务数据类"""
+    """ Task data class """
     task_id: str
     task_type: str
     status: TaskStatus
     created_at: datetime
     updated_at: datetime
-    progress: int = 0              # 总进度百分比 0-100
-    message: str = ""              # 状态消息
-    result: Optional[Dict] = None  # 任务结果
+    progress: int = 0              #  Total progress percentage  0-100
+    message: str = ""              #  status message 
+    result: Optional[Dict] = None  #  Task results 
     error: Optional[str] = None    # Error info
-    metadata: Dict = field(default_factory=dict)  # 额外元数据
-    progress_detail: Dict = field(default_factory=dict)  # 详细进度信息
+    metadata: Dict = field(default_factory=dict)  #  additional metadata 
+    progress_detail: Dict = field(default_factory=dict)  #  Detailed progress information 
     
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dict"""
@@ -53,15 +53,15 @@ class Task:
 
 class TaskManager:
     """
-    任务管理器
-    线程安全的Task Status管理
+     task manager 
+     Thread safe Task Status manage 
     """
     
     _instance = None
     _lock = threading.Lock()
     
     def __new__(cls):
-        """单例模式"""
+        """ Singleton pattern """
         if cls._instance is None:
             with cls._lock:
                 if cls._instance is None:
@@ -75,11 +75,11 @@ class TaskManager:
         Create new task
         
         Args:
-            task_type: 任务类型
-            metadata: 额外元数据
+            task_type:  Task type 
+            metadata:  additional metadata 
             
         Returns:
-            任务ID
+             Task ID
         """
         task_id = str(uuid.uuid4())
         now = datetime.now()
@@ -99,7 +99,7 @@ class TaskManager:
         return task_id
     
     def get_task(self, task_id: str) -> Optional[Task]:
-        """获取任务"""
+        """ Get tasks """
         with self._task_lock:
             return self._tasks.get(task_id)
     
@@ -114,16 +114,16 @@ class TaskManager:
         progress_detail: Optional[Dict] = None
     ):
         """
-        更新Task Status
+         renew Task Status
         
         Args:
             task_id: Task ID
-            status: 新状态
+            status:  new status 
             progress: Progress
-            message: 消息
-            result: 结果
+            message:  information 
+            result:  result 
             error: Error info
-            progress_detail: 详细进度信息
+            progress_detail:  Detailed progress information 
         """
         with self._task_lock:
             task = self._tasks.get(task_id)
@@ -143,26 +143,26 @@ class TaskManager:
                     task.progress_detail = progress_detail
     
     def complete_task(self, task_id: str, result: Dict):
-        """标记任务Completed"""
+        """ Mark tasks Completed"""
         self.update_task(
             task_id,
             status=TaskStatus.COMPLETED,
             progress=100,
-            message="任务Completed",
+            message=" Task Completed",
             result=result
         )
     
     def fail_task(self, task_id: str, error: str):
-        """标记任务Failed"""
+        """ Mark tasks Failed"""
         self.update_task(
             task_id,
             status=TaskStatus.FAILED,
-            message="任务Failed",
+            message=" Task Failed",
             error=error
         )
     
     def list_tasks(self, task_type: Optional[str] = None) -> list:
-        """列出任务"""
+        """ list tasks """
         with self._task_lock:
             tasks = list(self._tasks.values())
             if task_type:
@@ -170,7 +170,7 @@ class TaskManager:
             return [t.to_dict() for t in sorted(tasks, key=lambda x: x.created_at, reverse=True)]
     
     def cleanup_old_tasks(self, max_age_hours: int = 24):
-        """清理旧任务"""
+        """ Clean up old tasks """
         from datetime import timedelta
         cutoff = datetime.now() - timedelta(hours=max_age_hours)
         
